@@ -120,6 +120,98 @@ export function connectWifi(ssid: string, password?: string | null): Job {
 	});
 }
 
+// --- matrice LED ---------------------------------------------------------------
+
+const PRINT_DISPLAYS = ['text', 'percent', 'bar', 'percentBar', 'elapsed', 'remaining'];
+const IDLE_IDS = ['ready', 'ip', 'serial', 'custom'];
+const AFTER_PRINT = ['message', 'duration', 'both'];
+const SCROLL_SPEEDS = ['slow', 'normal', 'fast'];
+
+type IdleItem = { id: string; enabled: boolean; seconds: number };
+
+let matrix = {
+	enabled: true,
+	brightness: 1,
+	printDisplay: 'percentBar',
+	idleItems: [
+		{ id: 'ready', enabled: true, seconds: 12 },
+		{ id: 'ip', enabled: true, seconds: 3 },
+		{ id: 'serial', enabled: false, seconds: 5 },
+		{ id: 'custom', enabled: false, seconds: 5 }
+	] as IdleItem[],
+	customText: 'Ginger Additive',
+	afterPrintDisplay: 'message',
+	returnToIdleMinutes: 0,
+	scrollSpeed: 'normal'
+};
+
+export function getMatrix(): Record<string, unknown> {
+	return structuredClone(matrix);
+}
+
+function validIdleItems(value: unknown): IdleItem[] | null {
+	if (!Array.isArray(value)) return null;
+	const items = value as IdleItem[];
+	const ids = items.map((item) => item?.id).sort();
+	if (ids.join() !== [...IDLE_IDS].sort().join()) return null;
+	const ok = items.every(
+		(item) =>
+			typeof item.enabled === 'boolean' &&
+			Number.isInteger(item.seconds) &&
+			item.seconds >= 1 &&
+			item.seconds <= 60
+	);
+	if (!ok || !items.some((item) => item.enabled)) return null;
+	return items.map(({ id, enabled, seconds }) => ({ id, enabled, seconds }));
+}
+
+/** `null` se un valore non è valido: la route risponde 422 come G2-Service. */
+export function setMatrix(body: Record<string, unknown>): Record<string, unknown> | null {
+	const next = structuredClone(matrix);
+	if (body.enabled !== undefined) {
+		if (typeof body.enabled !== 'boolean') return null;
+		next.enabled = body.enabled;
+	}
+	if (body.brightness !== undefined) {
+		const level = body.brightness;
+		if (typeof level !== 'number' || !Number.isInteger(level) || level < 0 || level > 15) {
+			return null;
+		}
+		next.brightness = level;
+	}
+	if (body.printDisplay !== undefined) {
+		if (!PRINT_DISPLAYS.includes(String(body.printDisplay))) return null;
+		next.printDisplay = String(body.printDisplay);
+	}
+	if (body.idleItems !== undefined) {
+		const items = validIdleItems(body.idleItems);
+		if (!items) return null;
+		next.idleItems = items;
+	}
+	if (body.customText !== undefined) {
+		const text = typeof body.customText === 'string' ? body.customText.trim() : '';
+		if (!text || text.length > 40) return null;
+		next.customText = text;
+	}
+	if (body.afterPrintDisplay !== undefined) {
+		if (!AFTER_PRINT.includes(String(body.afterPrintDisplay))) return null;
+		next.afterPrintDisplay = String(body.afterPrintDisplay);
+	}
+	if (body.returnToIdleMinutes !== undefined) {
+		const minutes = body.returnToIdleMinutes;
+		if (typeof minutes !== 'number' || !Number.isInteger(minutes) || minutes < 0 || minutes > 240) {
+			return null;
+		}
+		next.returnToIdleMinutes = minutes;
+	}
+	if (body.scrollSpeed !== undefined) {
+		if (!SCROLL_SPEEDS.includes(String(body.scrollSpeed))) return null;
+		next.scrollSpeed = String(body.scrollSpeed);
+	}
+	matrix = next;
+	return getMatrix();
+}
+
 // --- fuso orario --------------------------------------------------------------
 
 let timezone = 'Europe/Berlin';

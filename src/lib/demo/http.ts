@@ -433,6 +433,26 @@ const routes: [string, RegExp, Handler][] = [
 			return result ? json(result) : serviceFail(400, 'INVALID_INPUT', 'Unknown time zone');
 		}
 	],
+	['GET', /^\/service\/matrix$/, () => json(host.getMatrix())],
+	// Nel simulatore non c'è una matrice da guardare: l'anteprima dice che non è disponibile.
+	[
+		'GET',
+		/^\/service\/matrix\/frame$/,
+		() => json({ available: false, width: 64, height: 8, rows: [], brightness: 0 })
+	],
+	[
+		'POST',
+		/^\/service\/matrix$/,
+		async ({ request }) => {
+			const result = host.setMatrix(await readJson(request));
+			return result
+				? json(result)
+				: json(
+						{ detail: [{ loc: ['body'], msg: 'Value out of range', type: 'value_error' }] },
+						422
+					);
+		}
+	],
 	['GET', /^\/service\/usb$/, () => json({ mounted: true })],
 	[
 		'GET',
@@ -479,6 +499,15 @@ export async function handleRequest(request: Request): Promise<Response | null> 
 	const url = new URL(request.url, window.location.href);
 	const path = url.pathname;
 	if (!API_PREFIXES.some((prefix) => path.startsWith(prefix))) return null;
+	// `rundev.sh --sim --service HOST`: G2-Service è vero, ci pensa il proxy di Vite. Solo in
+	// sviluppo: una build della demo simula sempre tutto.
+	if (
+		path.startsWith('/service/') &&
+		import.meta.env.DEV &&
+		import.meta.env.VITE_DEMO_REAL_SERVICE === '1'
+	) {
+		return null;
+	}
 
 	const method = request.method.toUpperCase();
 	if (demoConfig.blockedActions.includes(`${method} ${path}`)) {
