@@ -12,6 +12,9 @@
 #   --no-install    Skip the question and start straight away
 #   --sim           Use the simulated printer in the browser (src/lib/demo/)
 #                   instead of a real one: nothing reaches GINGERVIEW_PRINTER
+#   --service HOST  With --sim, send /service/ to a real G2-Service (e.g. one
+#                   started locally with its ./rundev.sh on localhost:8000),
+#                   while Moonraker stays simulated
 #   -h, --help      Show this help
 
 set -Eeuo pipefail
@@ -21,12 +24,14 @@ set -Eeuo pipefail
 
 FORCE_INSTALL=""
 SIM=""
+SERVICE=""
 
 while [ $# -gt 0 ]; do
 	case "$1" in
 		--install)    FORCE_INSTALL=yes; shift ;;
 		--no-install) FORCE_INSTALL=no; shift ;;
 		--sim)        SIM=1; shift ;;
+		--service)    SERVICE="${2:?--service needs a host, e.g. localhost:8000}"; shift 2 ;;
 		-h|--help)    awk 'NR < 3 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"; exit 0 ;;
 		--)           shift; break ;;
 		*)            break ;;
@@ -101,6 +106,13 @@ fi
 if [ -n "$SIM" ]; then
 	export VITE_DEMO=1
 	info "Simulated printer in the browser: no real printer is contacted"
+	if [ -n "$SERVICE" ]; then
+		# Letti da vite.config.ts (proxy) e da src/lib/demo/http.ts (non simulare /service/).
+		export GINGERVIEW_SERVICE="$SERVICE" VITE_DEMO_REAL_SERVICE=1
+		info "…except /service/, proxied to the G2-Service at $SERVICE"
+	fi
+elif [ -n "$SERVICE" ]; then
+	warn "--service only works together with --sim: ignored"
 elif [ -n "$PRINTER" ]; then
 	info "Proxying the printer API to $PRINTER (same-origin, like nginx)"
 elif [ -n "$DIRECT_HOST" ]; then

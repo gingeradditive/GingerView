@@ -10,6 +10,7 @@
 		History,
 		ChartColumn,
 		Globe,
+		Grid3x3,
 		Thermometer,
 		ExternalLink,
 		ChevronRight
@@ -98,6 +99,14 @@
 					icon: Globe,
 					kind: 'route',
 					href: '/settings/timezone'
+				},
+				{
+					id: 'matrix',
+					title: 'LED matrix',
+					description: 'What it shows, brightness, off for filming',
+					icon: Grid3x3,
+					kind: 'route',
+					href: '/settings/matrix'
 				},
 				{
 					id: 'update',

@@ -49,6 +49,19 @@ sono nascoste anche qui.
 Senza il flag il simulatore non entra nel bundle, e una build con `VITE_DEMO=1` verso `build/`
 viene rifiutata: `build/` è ciò che scaricano le stampanti.
 
+**Simulatore + G2-Service vero.** Con `--service` Moonraker resta simulato ma `/service/` va a un
+G2-Service vero, di solito quello avviato in locale con il suo `./rundev.sh` (in mock):
+
+```bash
+./rundev.sh --sim --service localhost:8000
+```
+
+Serve a provare le pagine di sistema contro il servizio vero senza una stampante, per esempio
+_Settings → LED matrix_ insieme alla matrice virtuale di G2-Service
+(`matrix_daemon.py --preview`, vedi la sua doc 06). Vale solo in sviluppo: il simulatore lascia
+passare `/service/` solo con `import.meta.env.DEV`, quindi una build della demo simula sempre
+tutto.
+
 Le variabili `VITE_*` restano come alternativa per chiamare un host direttamente, ma in quel
 caso il browser va cross-origin e `localhost:5173` deve essere tra le `cors_domains` di
 `moonraker.conf` (vedi [04 — CORS](04-moonraker.md#cors)).

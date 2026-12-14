@@ -73,8 +73,17 @@ export default defineConfig(({ command, mode }) => {
 	// Senza prefisso VITE_: è configurazione del dev server, non deve finire nel bundle.
 	const printer = demo ? undefined : loadEnv(mode, process.cwd(), 'GINGERVIEW_').GINGERVIEW_PRINTER;
 
+	// Unica eccezione alla demo, solo in sviluppo (`rundev.sh --sim --service HOST`): Moonraker
+	// resta simulato e `/service/` va a un G2-Service vero, di solito quello locale in mock.
+	const service = demo ? loadEnv(mode, process.cwd(), 'GINGERVIEW_').GINGERVIEW_SERVICE : undefined;
+	const serviceTarget = service && (/^https?:\/\//.test(service) ? service : `http://${service}`);
+
+	let proxy: Record<string, ProxyOptions> | undefined;
+	if (printer) proxy = printerProxy(printer);
+	else if (serviceTarget) proxy = { '/service': { target: serviceTarget, changeOrigin: true } };
+
 	return {
 		plugins: [sveltekit()],
-		server: command === 'serve' && printer ? { proxy: printerProxy(printer) } : undefined
+		server: command === 'serve' && proxy ? { proxy } : undefined
 	};
 });
