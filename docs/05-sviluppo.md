@@ -57,7 +57,7 @@ G2-Service vero, di solito quello avviato in locale con il suo `./rundev.sh` (in
 ```
 
 Serve a provare le pagine di sistema contro il servizio vero senza una stampante, per esempio
-*Settings → LED matrix* insieme alla matrice virtuale di G2-Service
+_Settings → LED matrix_ insieme alla matrice virtuale di G2-Service
 (`matrix_daemon.py --preview`, vedi la sua doc 06). Vale solo in sviluppo: il simulatore lascia
 passare `/service/` solo con `import.meta.env.DEV`, quindi una build della demo simula sempre
 tutto.
