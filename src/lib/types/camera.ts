@@ -28,4 +28,8 @@ export interface CameraSettings {
 	fps: number;
 	flipHorizontal: boolean;
 	flipVertical: boolean;
+	/** Gradi in senso orario, per una camera montata di lato. */
+	rotation: CameraRotation;
 }
+
+export type CameraRotation = 0 | 90 | 180 | 270;

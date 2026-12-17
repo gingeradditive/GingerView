@@ -2,7 +2,7 @@ import { getMoonrakerApiUrl } from '$lib/services/config';
 import { writeConfigFile } from '$lib/services/moonraker-config';
 import { getDbItem, setDbItem } from '$lib/services/moonraker-database';
 import { getWebcamSnapshotUrl } from '$lib/services/webcam';
-import type { CameraSettings, V4l2Device, VideoDevice } from '$lib/types/camera';
+import type { CameraRotation, CameraSettings, V4l2Device, VideoDevice } from '$lib/types/camera';
 
 /**
  * La telecamera opzionale: quali webcam sono collegate, come è configurata, e come si
@@ -27,6 +27,7 @@ const CROWSNEST_CONF = 'config/crowsnest.conf';
 const STREAM_PORT = 8080;
 
 export const FPS_OPTIONS = [5, 10, 15, 30];
+export const ROTATION_OPTIONS: CameraRotation[] = [0, 90, 180, 270];
 const DEFAULT_FPS = 15;
 const PREFERRED_RESOLUTION = '1280x720';
 
@@ -36,7 +37,8 @@ export const DEFAULT_CAMERA_SETTINGS: CameraSettings = {
 	resolution: '',
 	fps: DEFAULT_FPS,
 	flipHorizontal: false,
-	flipVertical: false
+	flipVertical: false,
+	rotation: 0
 };
 
 const area = (resolution: string): number => {
@@ -135,7 +137,7 @@ export function needsStreamerRestart(before: CameraSettings, after: CameraSettin
 
 /**
  * Applica le impostazioni: riscrive `crowsnest.conf` e riavvia (o ferma) Crowsnest solo
- * se serve, poi le salva. Il capovolgimento è del browser e non tocca lo streamer.
+ * se serve, poi le salva. Capovolgimento e rotazione sono del browser e non toccano lo streamer.
  *
  * Il database si scrive per ultimo: se qualcosa va storto prima, la dashboard non
  * promette una telecamera che non è stata configurata.

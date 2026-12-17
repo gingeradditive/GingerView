@@ -386,10 +386,13 @@ La telecamera è un accessorio e passa tutta da Moonraker
 - **`crowsnest.conf` è generato per intero**, mai modificato a pezzi: `[crowsnest]` e, se la
   telecamera è accesa, un solo `[cam 1]` in `ustreamer` sulla porta 8080 (quella del proxy
   `/webcam/`). Spenta, il file non ha nessuna `[cam]` e Crowsnest viene fermato.
-- **Chiave `camera`**: `{ enabled, device, resolution, fps, flipHorizontal, flipVertical }`.
+- **Chiave `camera`**: `{ enabled, device, resolution, fps, flipHorizontal, flipVertical, rotation }`.
   È quella che decide se la dashboard mostra la card. Si scrive per ultima: se la scrittura
   del file o il riavvio falliscono, la dashboard non promette una telecamera che non c'è.
-- **Il capovolgimento è del browser** (CSS sull'`<img>`): cambiarlo non riavvia Crowsnest.
+- **Capovolgimento e rotazione sono del browser** (CSS sull'`<img>`, in
+  [CameraStream.svelte](../src/lib/components/CameraStream.svelte)): cambiarli non riavvia
+  Crowsnest. `rotation` è in gradi orari (0, 90, 180, 270); di lato l'immagine viene disegnata
+  con larghezza e altezza scambiate e poi girata, così resta intera nel suo riquadro.
 - Dopo un riavvio lo streamer impiega qualche secondo ad aprire la webcam: la pagina prova
   `/webcam/?action=snapshot` per 15 secondi prima di dire che non risponde.
 - Crowsnest non si accorge di una webcam collegata a caldo: dopo averla collegata serve un

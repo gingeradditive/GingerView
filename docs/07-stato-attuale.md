@@ -14,7 +14,7 @@ cose già note o si scambi un segnaposto per un bug.
 - Telecamera, **opzionale**: spenta di default, si accende da _Settings → Camera_
   ([+page.svelte](../src/routes/settings/camera/+page.svelte)). La pagina elenca le webcam USB
   collegate (una qualsiasi, non solo il modello consigliato), fa scegliere risoluzione e fps,
-  capovolge l'immagine in orizzontale o verticale e mostra l'anteprima dal vivo. Salvando,
+  capovolge o ruota l'immagine (90°, 180°, 270°) e mostra l'anteprima dal vivo. Salvando,
   GingerView riscrive `crowsnest.conf` e riavvia Crowsnest: vedi
   [04 — Telecamera](04-moonraker.md#telecamera).
 - Card **Camera** in fondo al carosello della dashboard

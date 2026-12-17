@@ -1,16 +1,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { Maximize2, VideoOff } from 'lucide-svelte';
+	import CameraStream from '$lib/components/CameraStream.svelte';
 	import Sheet from '$lib/components/ui/Sheet.svelte';
 	import { getWebcamStreamUrl } from '$lib/services/webcam';
 	import { cameraSettings } from '$lib/stores/cameraStore';
 
 	/** Falso quando la slide è fuori dalla viewport del carosello: lo stream si chiude. */
 	let { visible = true }: { visible?: boolean } = $props();
-
-	// Una camera montata capovolta o a specchio si raddrizza qui, nel browser.
-	const flipH = $derived($cameraSettings?.flipHorizontal === true);
-	const flipV = $derived($cameraSettings?.flipVertical === true);
 
 	// Scheda del browser in secondo piano o telefono bloccato: nessuno guarda.
 	let pageShown = $state(true);
@@ -30,17 +27,6 @@
 		failed = false;
 		attempt += 1;
 	};
-
-	/**
-	 * Togliere l'`<img>` dal DOM non basta sempre a chiudere la connessione: svuotare
-	 * `src` sì. L'handler d'errore è già stato tolto, quindi lo `src` vuoto non conta
-	 * come camera assente.
-	 */
-	const stream = (node: HTMLImageElement) => ({
-		destroy: () => {
-			node.removeAttribute('src');
-		}
-	});
 
 	onMount(() => {
 		const onVisibility = (): void => {
@@ -68,12 +54,9 @@
 		>
 			{#if streamUrl && !expanded}
 				{#key streamUrl}
-					<img
+					<CameraStream
 						src={streamUrl}
-						alt=""
-						class:flip-h={flipH}
-						class:flip-v={flipV}
-						use:stream
+						orientation={$cameraSettings}
 						onerror={() => (failed = true)}
 					/>
 				{/key}
@@ -98,12 +81,10 @@
 				</div>
 			{:else if streamUrl}
 				{#key streamUrl}
-					<img
+					<CameraStream
 						src={streamUrl}
 						alt="Live view of the printer"
-						class:flip-h={flipH}
-						class:flip-v={flipV}
-						use:stream
+						orientation={$cameraSettings}
 						onerror={() => (failed = true)}
 					/>
 				{/key}
@@ -132,26 +113,6 @@
 		border: none;
 		background: var(--color-black);
 		cursor: pointer;
-	}
-
-	.camera-view img,
-	.camera-full img {
-		display: block;
-		width: 100%;
-		height: 100%;
-		object-fit: contain;
-	}
-
-	.flip-h {
-		scale: -1 1;
-	}
-
-	.flip-v {
-		scale: 1 -1;
-	}
-
-	.flip-h.flip-v {
-		scale: -1 -1;
 	}
 
 	.expand-icon {
