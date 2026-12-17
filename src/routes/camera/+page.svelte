@@ -250,56 +250,74 @@
 		pointer-events: none;
 	}
 
+	/* Stesso aspetto del dock (vedi +layout.svelte): barra bianca sfocata, pulsanti bianchi
+	   ad angoli arrotondati, icone grigie, rosso per ciò che è acceso. */
 	.toolbar {
+		--tool: 44px;
 		position: absolute;
 		right: 12px;
 		bottom: 12px;
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: 6px;
+		padding: 6px;
+		border-radius: 16px;
+		background: rgba(var(--rgb-white), 0.85);
+		backdrop-filter: blur(10px);
+		-webkit-backdrop-filter: blur(10px);
+		box-shadow: 0 4px 20px rgba(var(--rgb-black), 0.15);
 	}
 
 	.camera-view.fullscreen .toolbar {
 		bottom: calc(12px + var(--safe-bottom));
 	}
 
+	/* Lo zoom è un gruppo solo, staccato dagli altri comandi come Settings nel dock. */
 	.tool-group {
 		display: flex;
-		border-radius: 22px;
-		background: rgba(var(--rgb-black), 0.55);
+		align-items: center;
+		gap: 2px;
+		margin-right: 8px;
 	}
 
 	.tool {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		min-width: 44px;
-		height: 44px;
+		min-width: var(--tool);
+		height: var(--tool);
 		padding: 0;
-		border: none;
-		border-radius: 22px;
-		background: rgba(var(--rgb-black), 0.55);
-		color: var(--color-white);
+		box-sizing: border-box;
+		border: 3px solid transparent;
+		border-radius: 12px;
+		background: var(--color-white);
+		color: var(--color-text-subtle);
 		font: inherit;
 		cursor: pointer;
 		-webkit-tap-highlight-color: transparent;
-	}
-
-	.tool-group .tool {
-		background: none;
+		transition:
+			color 0.15s,
+			border-color 0.15s,
+			transform 0.1s;
 	}
 
 	.tool:hover:not(:disabled) {
-		background: rgba(var(--rgb-black), 0.8);
+		color: var(--color-text-muted);
+	}
+
+	.tool:active:not(:disabled) {
+		transform: scale(0.95);
 	}
 
 	.tool:disabled {
 		cursor: default;
-		color: rgba(var(--rgb-white), 0.45);
+		color: var(--color-divider);
 	}
 
+	/* Luce accesa: bordo e icona rossi, come la voce attiva del dock. */
 	.tool.lit {
-		color: var(--color-warning-vivid);
+		border-color: var(--color-red);
+		color: var(--color-red);
 	}
 
 	.zoom-level {
@@ -307,6 +325,15 @@
 		font-size: 0.9rem;
 		font-weight: 700;
 		font-variant-numeric: tabular-nums;
+		color: var(--color-black);
+	}
+
+	.zoom-level:hover:not(:disabled) {
+		color: var(--color-red);
+	}
+
+	.zoom-level:disabled {
+		color: var(--color-text-subtle);
 	}
 
 	.camera-state {
