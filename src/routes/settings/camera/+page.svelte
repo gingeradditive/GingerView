@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CameraStream from '$lib/components/CameraStream.svelte';
 	import SettingsSheet from '$lib/components/SettingsSheet.svelte';
 	import { onMount } from 'svelte';
 	import { LoaderCircle, RefreshCw, TriangleAlert, VideoOff } from 'lucide-svelte';
@@ -8,6 +9,7 @@
 		fetchCameraSettings,
 		fetchVideoDevices,
 		FPS_OPTIONS,
+		ROTATION_OPTIONS,
 		needsStreamerRestart,
 		waitForCamera
 	} from '$lib/services/camera';
@@ -105,9 +107,9 @@
 			setCameraSettings(after);
 
 			if (!after.enabled) {
-				toastActions.success('system', 'Camera turned off', 'It no longer shows on the dashboard.');
+				toastActions.success('system', 'Camera turned off', 'Its page is gone from the menu.');
 			} else if (!restarts || (await waitForCamera())) {
-				toastActions.success('system', 'Camera saved!', 'You can see it on the dashboard.');
+				toastActions.success('system', 'Camera saved!', 'Open it from the menu at the bottom.');
 			} else {
 				toastActions.error(
 					'system',
@@ -128,13 +130,6 @@
 		previewFailed = false;
 		previewKey += 1;
 	};
-
-	/** Svuotare `src` è ciò che chiude davvero la connessione MJPEG (vedi la card). */
-	const stream = (node: HTMLImageElement) => ({
-		destroy: () => {
-			node.removeAttribute('src');
-		}
-	});
 </script>
 
 <svelte:head>
@@ -161,7 +156,7 @@
 			<span class="row-text">
 				<span class="row-title">Camera</span>
 				<span class="row-hint">
-					The camera is optional. Turn it on to watch the print from the dashboard.
+					The camera is optional. Turn it on to get its page in the menu at the bottom.
 				</span>
 			</span>
 			<span class="track" class:on={draft.enabled} aria-hidden="true"
@@ -181,12 +176,10 @@
 						</span>
 					{:else if previewUrl}
 						{#key previewUrl}
-							<img
+							<CameraStream
 								src={previewUrl}
 								alt="Live view of the printer"
-								class:flip-h={draft.flipHorizontal}
-								class:flip-v={draft.flipVertical}
-								use:stream
+								orientation={draft}
 								onerror={() => (previewFailed = true)}
 							/>
 						{/key}
@@ -263,7 +256,15 @@
 						>
 					</button>
 				{/each}
-				<span class="field-hint">For a camera mounted upside down or mirrored.</span>
+				<label class="field">
+					<span class="field-label">Rotation</span>
+					<select bind:value={draft.rotation} disabled={isSaving}>
+						{#each ROTATION_OPTIONS as rotation (rotation)}
+							<option value={rotation}>{rotation === 0 ? 'None' : `${rotation}° clockwise`}</option>
+						{/each}
+					</select>
+				</label>
+				<span class="field-hint">For a camera mounted sideways, upside down or mirrored.</span>
 			</section>
 		{/if}
 	{/if}
@@ -443,12 +444,6 @@
 		overflow: hidden;
 		background: var(--color-black);
 	}
-	.preview img {
-		display: block;
-		width: 100%;
-		height: 100%;
-		object-fit: contain;
-	}
 	.preview-note {
 		position: absolute;
 		inset: 0;
@@ -460,14 +455,5 @@
 		font-size: 0.9rem;
 		font-weight: 600;
 		color: var(--color-gray-light);
-	}
-	.flip-h {
-		scale: -1 1;
-	}
-	.flip-v {
-		scale: 1 -1;
-	}
-	.flip-h.flip-v {
-		scale: -1 -1;
 	}
 </style>

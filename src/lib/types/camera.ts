@@ -19,7 +19,7 @@ export interface VideoDevice {
 
 /**
  * Le impostazioni della telecamera, salvate nel database di Moonraker (chiave `camera`).
- * La telecamera è un accessorio: finché `enabled` è falso la dashboard non la mostra.
+ * La telecamera è un accessorio: finché `enabled` è falso il dock non ha la sua pagina.
  */
 export interface CameraSettings {
 	enabled: boolean;
@@ -28,4 +28,8 @@ export interface CameraSettings {
 	fps: number;
 	flipHorizontal: boolean;
 	flipVertical: boolean;
+	/** Gradi in senso orario, per una camera montata di lato. */
+	rotation: CameraRotation;
 }
+
+export type CameraRotation = 0 | 90 | 180 | 270;

@@ -10,15 +10,8 @@
 	import DashboardZHeightPanel from '$lib/components/DashboardZHeightPanel.svelte';
 	import DashboardPelletPanel from '$lib/components/DashboardPelletPanel.svelte';
 	import DashboardSpeedPanel from '$lib/components/DashboardSpeedPanel.svelte';
-	import DashboardCameraPanel from '$lib/components/DashboardCameraPanel.svelte';
-	import { cameraSettings, ensureCameraSettings } from '$lib/stores/cameraStore';
 
-	// La telecamera è un accessorio: la sua card c'è solo se è accesa in Settings → Camera.
-	// Finché le impostazioni non sono note (`null`) non c'è, così non compare per poi sparire.
-	const hasCamera = $derived($cameraSettings?.enabled === true);
-	const pageCount = $derived(hasCamera ? 6 : 5);
-
-	// Stessa condizione dell'ultima media query in fondo al file: tutti i pannelli
+	// Stessa condizione dell'ultima media query in fondo al file: i cinque pannelli
 	// sono tutti a schermo e non c'è niente da far scorrere.
 	const allVisibleQuery = '(min-width: 1200px) and (min-height: 600px)';
 	// Da qui in su si vedono tre card: allineate a sinistra come prima, senza le vicine ai lati.
@@ -40,7 +33,7 @@
 		align: 'center',
 		startIndex: 2,
 		// Una slide che tocca soltanto il bordo (la prima fuori schermo, su tablet) non è in
-		// vista: senza soglia risultava visibile e la telecamera apriva lo stream per nessuno.
+		// vista: senza soglia risultava visibile e il suo pannello interrogava Moonraker per nessuno.
 		inViewThreshold: 0.01,
 		// Con tutto a schermo il carosello si spegne: niente trascinamento a vuoto.
 		breakpoints: {
@@ -69,14 +62,13 @@
 	};
 
 	onMount(() => {
-		ensureCameraSettings();
 		updateAllVisible();
 		window.addEventListener('resize', updateAllVisible);
 		return () => window.removeEventListener('resize', updateAllVisible);
 	});
 </script>
 
-<div class="dashboard-carousel" style:--slide-count={pageCount}>
+<div class="dashboard-carousel">
 	<div
 		class="embla"
 		use:emblaCarouselSvelte={{ options, plugins: [] }}
@@ -107,11 +99,6 @@
 			<div class="embla__slide">
 				<DashboardTemperaturePanel visible={isInView(4)} />
 			</div>
-			{#if hasCamera}
-				<div class="embla__slide">
-					<DashboardCameraPanel visible={isInView(5)} />
-				</div>
-			{/if}
 		</div>
 	</div>
 	<div class="hint-slot">
@@ -214,7 +201,7 @@
 
 	@media (min-width: 1200px) and (min-height: 600px) {
 		.embla__slide {
-			flex: 0 0 calc(100% / var(--slide-count));
+			flex: 0 0 20%;
 		}
 	}
 

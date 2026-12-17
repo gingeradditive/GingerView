@@ -41,10 +41,10 @@ XYZ. Il posizionamento a coordinate è stato poi tolto: resta il jog. Implementa
 Contesto: hai confermato che serve. G2-OS include già **crowsnest**, quindi lo stream esiste
 lato macchina e va solo proxato (`/webcam/`) e mostrato. Da definire: se diventa una slide del
 carosello dashboard, una pagina dedicata, o un riquadro sempre visibile durante la stampa.
-A: Una slide del carosello della dashboard, la sesta, dopo Temperature. La telecamera è un
-accessorio opzionale: la slide c'è solo se è accesa in _Settings → Camera_, dove si sceglie anche
-la webcam (una USB qualsiasi). Crowsnest ascolta sulla porta 8080. Implementato in
-`DashboardCameraPanel.svelte` e `/settings/camera` (vedi [07 — Stato attuale](07-stato-attuale.md)).
+A: Una pagina a sé (`/camera`) con la propria voce nel dock. In un primo momento era la sesta
+slide del carosello della dashboard, poi spostata. La telecamera è un accessorio opzionale: la
+voce c'è solo se è accesa in _Settings → Camera_, dove si sceglie anche la webcam (una USB
+qualsiasi). Crowsnest ascolta sulla porta 8080 (vedi [07 — Stato attuale](07-stato-attuale.md)).
 
 **Q32: La sequenza reale di `handleExtrude()` è corretta, in particolare l'ipotesi sul "rotation volume"?**
 Contesto: `handleExtrude()` ora esegue davvero, in sequenza: popup di avvertimento homing (`HomingWarningModal`, riusato) → `G28` → `G1 X<centro> Y0 Z250` → per le 4 zone `SET_HEATER_TEMPERATURE` + `TEMPERATURE_WAIT` (comandi Klipper standard, confidenza alta) → infine
