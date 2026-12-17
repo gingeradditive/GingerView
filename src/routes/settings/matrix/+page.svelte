@@ -38,7 +38,7 @@
 		{ id: 'text', label: 'Text', sample: 'Printing' },
 		{ id: 'percent', label: 'Percentage', sample: '47%' },
 		{ id: 'bar', label: 'Progress bar', sample: '▰▰▰▰▱▱▱▱' },
-		{ id: 'percentBar', label: '% and bar', sample: '47% ▰▰▰▱▱' },
+		{ id: 'percentBar', label: '% and bar', sample: '▰▰▰▱▱ 47%' },
 		{ id: 'elapsed', label: 'Time elapsed', sample: '3h 12m' },
 		{ id: 'remaining', label: 'Time left', sample: '-2h 48m' }
 	];
