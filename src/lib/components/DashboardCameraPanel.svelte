@@ -3,9 +3,14 @@
 	import { Maximize2, VideoOff } from 'lucide-svelte';
 	import Sheet from '$lib/components/ui/Sheet.svelte';
 	import { getWebcamStreamUrl } from '$lib/services/webcam';
+	import { cameraSettings } from '$lib/stores/cameraStore';
 
 	/** Falso quando la slide è fuori dalla viewport del carosello: lo stream si chiude. */
 	let { visible = true }: { visible?: boolean } = $props();
+
+	// Una camera montata capovolta o a specchio si raddrizza qui, nel browser.
+	const flipH = $derived($cameraSettings?.flipHorizontal === true);
+	const flipV = $derived($cameraSettings?.flipVertical === true);
 
 	// Scheda del browser in secondo piano o telefono bloccato: nessuno guarda.
 	let pageShown = $state(true);
@@ -63,7 +68,14 @@
 		>
 			{#if streamUrl && !expanded}
 				{#key streamUrl}
-					<img src={streamUrl} alt="" use:stream onerror={() => (failed = true)} />
+					<img
+						src={streamUrl}
+						alt=""
+						class:flip-h={flipH}
+						class:flip-v={flipV}
+						use:stream
+						onerror={() => (failed = true)}
+					/>
 				{/key}
 			{/if}
 			<span class="expand-icon" aria-hidden="true"><Maximize2 size={20} /></span>
@@ -89,6 +101,8 @@
 					<img
 						src={streamUrl}
 						alt="Live view of the printer"
+						class:flip-h={flipH}
+						class:flip-v={flipV}
 						use:stream
 						onerror={() => (failed = true)}
 					/>
@@ -126,6 +140,18 @@
 		width: 100%;
 		height: 100%;
 		object-fit: contain;
+	}
+
+	.flip-h {
+		scale: -1 1;
+	}
+
+	.flip-v {
+		scale: 1 -1;
+	}
+
+	.flip-h.flip-v {
+		scale: -1 -1;
 	}
 
 	.expand-icon {

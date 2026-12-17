@@ -7,6 +7,7 @@
  */
 
 const STREAM_PATH = '/webcam/?action=stream';
+const SNAPSHOT_PATH = '/webcam/?action=snapshot';
 
 let override: string | null = null;
 
@@ -24,4 +25,9 @@ export function setWebcamStreamOverride(url: string | null): void {
  */
 export function getWebcamStreamUrl(): string {
 	return override ?? `${STREAM_PATH}&t=${Date.now()}`;
+}
+
+/** Un fotogramma solo: per sapere se la telecamera risponde senza aprire lo stream. */
+export function getWebcamSnapshotUrl(): string {
+	return override ?? `${SNAPSHOT_PATH}&t=${Date.now()}`;
 }

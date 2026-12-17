@@ -11,17 +11,22 @@
 	import DashboardPelletPanel from '$lib/components/DashboardPelletPanel.svelte';
 	import DashboardSpeedPanel from '$lib/components/DashboardSpeedPanel.svelte';
 	import DashboardCameraPanel from '$lib/components/DashboardCameraPanel.svelte';
+	import { cameraSettings, ensureCameraSettings } from '$lib/stores/cameraStore';
 
-	const pageCount = 6;
+	// La telecamera è un accessorio: la sua card c'è solo se è accesa in Settings → Camera.
+	// Finché le impostazioni non sono note (`null`) non c'è, così non compare per poi sparire.
+	const hasCamera = $derived($cameraSettings?.enabled === true);
+	const pageCount = $derived(hasCamera ? 6 : 5);
 
-	// Stessa condizione dell'ultima media query in fondo al file: i sei pannelli
+	// Stessa condizione dell'ultima media query in fondo al file: tutti i pannelli
 	// sono tutti a schermo e non c'è niente da far scorrere.
 	const allVisibleQuery = '(min-width: 1200px) and (min-height: 600px)';
 	// Da qui in su si vedono tre card: allineate a sinistra come prima, senza le vicine ai lati.
 	const tabletQuery = '(min-width: 768px) and (min-height: 600px)';
 
 	let emblaApi: EmblaCarouselType | undefined = $state();
-	let visibleCount = $state(1);
+	// Vero quando tutte le card sono a schermo e il carosello è spento.
+	let allVisible = $state(false);
 
 	// Le slide che si vedono adesso. Embla tiene tutte le slide nel DOM, quindi senza
 	// questo elenco i pannelli fuori schermo continuerebbero a interrogare Moonraker:
@@ -56,26 +61,22 @@
 	};
 
 	// Da spento Embla non tiene più il conto delle slide visibili: lì sono tutte.
-	const isInView = (index: number): boolean =>
-		visibleCount >= pageCount || slidesInView.includes(index);
+	const isInView = (index: number): boolean => allVisible || slidesInView.includes(index);
 
-	const updateVisibleCount = (): void => {
-		// Stesse condizioni delle media query in fondo al file: l'altezza serve a tenere il
-		// telefono in orizzontale sul layout a una slide (vedi i breakpoint in app.css).
-		if (window.matchMedia(allVisibleQuery).matches) visibleCount = pageCount;
-		else if (window.matchMedia('(min-width: 768px) and (min-height: 600px)').matches)
-			visibleCount = 3;
-		else visibleCount = 1;
+	// Stessa condizione della media query in fondo al file.
+	const updateAllVisible = (): void => {
+		allVisible = window.matchMedia(allVisibleQuery).matches;
 	};
 
 	onMount(() => {
-		updateVisibleCount();
-		window.addEventListener('resize', updateVisibleCount);
-		return () => window.removeEventListener('resize', updateVisibleCount);
+		ensureCameraSettings();
+		updateAllVisible();
+		window.addEventListener('resize', updateAllVisible);
+		return () => window.removeEventListener('resize', updateAllVisible);
 	});
 </script>
 
-<div class="dashboard-carousel">
+<div class="dashboard-carousel" style:--slide-count={pageCount}>
 	<div
 		class="embla"
 		use:emblaCarouselSvelte={{ options, plugins: [] }}
@@ -106,9 +107,11 @@
 			<div class="embla__slide">
 				<DashboardTemperaturePanel visible={isInView(4)} />
 			</div>
-			<div class="embla__slide">
-				<DashboardCameraPanel visible={isInView(5)} />
-			</div>
+			{#if hasCamera}
+				<div class="embla__slide">
+					<DashboardCameraPanel visible={isInView(5)} />
+				</div>
+			{/if}
 		</div>
 	</div>
 	<div class="hint-slot">
@@ -211,7 +214,7 @@
 
 	@media (min-width: 1200px) and (min-height: 600px) {
 		.embla__slide {
-			flex: 0 0 calc(100% / 6);
+			flex: 0 0 calc(100% / var(--slide-count));
 		}
 	}
 

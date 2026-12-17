@@ -392,6 +392,36 @@ const routes: [string, RegExp, Handler][] = [
 		}
 	],
 	['POST', /^\/machine\/(reboot|shutdown)$/, () => ok('ok')],
+	['POST', /^\/machine\/services\/(restart|stop|start)$/, () => ok('ok')],
+	[
+		'GET',
+		/^\/machine\/peripherals\/video$/,
+		() =>
+			ok({
+				v4l2_devices: [
+					{
+						device_name: 'video0',
+						device_path: '/dev/video0',
+						camera_name: 'Virtual G2 camera',
+						capabilities: ['VIDEO_CAPTURE', 'STREAMING'],
+						path_by_id: '/dev/v4l/by-id/usb-Ginger_Virtual_G2_camera-video-index0',
+						modes: [
+							{ format: 'YUYV', resolutions: ['640x480', '1280x720'] },
+							{ format: 'MJPG', resolutions: ['640x480', '1280x720', '1920x1080'] }
+						]
+					},
+					// Come sul Raspberry vero: un dispositivo interno che non è una webcam.
+					{
+						device_name: 'video14',
+						device_path: '/dev/video14',
+						camera_name: 'bcm2835-isp',
+						capabilities: ['VIDEO_CAPTURE', 'STREAMING'],
+						path_by_id: null,
+						modes: []
+					}
+				]
+			})
+	],
 
 	// --- G2-Service ---
 	['GET', /^\/service\/network\/status$/, () => json(host.networkStatus())],
