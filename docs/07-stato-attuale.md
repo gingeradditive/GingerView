@@ -23,8 +23,12 @@ cose già note o si scambi un segnaposto per un bug.
   `/webcam/?action=stream` sulla stessa origine, aperto solo mentre la pagina è a schermo e la
   scheda del browser è in primo piano. Se la telecamera è accesa ma non risponde (scollegata,
   Crowsnest fermo, proxy `/webcam/` assente) la pagina mostra "Camera not available." con
-  **Retry**. Le macchine installate prima devono rilanciare `install.sh` per avere il proxy:
-  vedi [06 — Deploy](06-deploy.md).
+  **Retry**. Sul video, in basso a destra, i comandi: **zoom digitale** fino a 4× (pulsanti
+  - / −, pizzico, rotella, doppio tocco; da ingrandita si trascina, e non si salva), **luce**
+    (lo stesso `LED_CAMERA` della dashboard) e **schermo intero**, che su iPhone non compare
+    perché Safari non lo consente. Zoom e spostamento sono l'azione
+    [zoom-pan.ts](../src/lib/actions/zoom-pan.ts). Le macchine installate prima devono rilanciare `install.sh` per avere il proxy:
+    vedi [06 — Deploy](06-deploy.md).
 - Browser file: navigazione cartelle, thumbnail, metadati, upload, crea cartella, rinomina,
   sposta, elimina.
 - Impostazioni rete: stato unificato Wi-Fi/Ethernet, elenco reti e nuova scansione,
