@@ -17,15 +17,14 @@ cose già note o si scambi un segnaposto per un bug.
   capovolge o ruota l'immagine (90°, 180°, 270°) e mostra l'anteprima dal vivo. Salvando,
   GingerView riscrive `crowsnest.conf` e riavvia Crowsnest: vedi
   [04 — Telecamera](04-moonraker.md#telecamera).
-- Card **Camera** in fondo al carosello della dashboard
-  ([DashboardCameraPanel.svelte](../src/lib/components/DashboardCameraPanel.svelte)), **solo
-  se la telecamera è accesa**: senza, la dashboard ha le solite cinque card. Mostra lo stream
-  MJPEG di Crowsnest, preso da `/webcam/?action=stream` sulla stessa origine. Lo stream resta
-  aperto solo mentre la card è a schermo e la scheda del browser è in primo piano; un tocco lo
-  apre in una finestra grande. Se la telecamera è accesa ma non risponde (scollegata, Crowsnest
-  fermo, proxy `/webcam/` assente) la card resta e mostra "Camera not available." con
-  **Retry**. Le macchine installate prima di questa card devono rilanciare `install.sh` per
-  avere il proxy: vedi [06 — Deploy](06-deploy.md).
+- Pagina **Camera** (`/camera`, [+page.svelte](../src/routes/camera/+page.svelte)), con la sua
+  voce nel dock tra Files e Settings, **solo se la telecamera è accesa**: senza, il dock è
+  quello di sempre. Mostra a tutta pagina lo stream MJPEG di Crowsnest, preso da
+  `/webcam/?action=stream` sulla stessa origine, aperto solo mentre la pagina è a schermo e la
+  scheda del browser è in primo piano. Se la telecamera è accesa ma non risponde (scollegata,
+  Crowsnest fermo, proxy `/webcam/` assente) la pagina mostra "Camera not available." con
+  **Retry**. Le macchine installate prima devono rilanciare `install.sh` per avere il proxy:
+  vedi [06 — Deploy](06-deploy.md).
 - Browser file: navigazione cartelle, thumbnail, metadati, upload, crea cartella, rinomina,
   sposta, elimina.
 - Impostazioni rete: stato unificato Wi-Fi/Ethernet, elenco reti e nuova scansione,

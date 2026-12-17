@@ -4,7 +4,8 @@
 	import { page } from '$app/stores';
 	import { resolve } from '$app/paths';
 	import { configService } from '$lib/services/config';
-	import { mdiTabletDashboard, mdiFileMultiple, mdiCog, mdiCursorMove } from '@mdi/js';
+	import { mdiTabletDashboard, mdiFileMultiple, mdiCog, mdiCursorMove, mdiVideo } from '@mdi/js';
+	import { cameraSettings, ensureCameraSettings } from '$lib/stores/cameraStore';
 	import ToastContainer from '$lib/components/ToastContainer.svelte';
 	import MoonrakerNotifier from '$lib/components/MoonrakerNotifier.svelte';
 	import EmergencyStopButton from '$lib/components/EmergencyStopButton.svelte';
@@ -23,7 +24,12 @@
 	// exist only during development: a production build is same-origin and carries no
 	// addresses at all. So the check runs in dev only, and on mount rather than at module
 	// scope, because the WebSocket URL is resolved from `window.location`.
+	// La telecamera è un accessorio: la sua voce nel dock c'è solo se è accesa in
+	// Settings → Camera. Finché non si sa (`null`) non c'è, così non compare per poi sparire.
+	const hasCamera = $derived($cameraSettings?.enabled === true);
+
 	onMount(() => {
+		ensureCameraSettings();
 		if (!import.meta.env.DEV) return;
 		const { isValid, errors } = configService.validateConfig();
 		if (!isValid) {
@@ -88,6 +94,20 @@
 			<path d={mdiFileMultiple} />
 		</svg>
 	</a>
+
+	{#if hasCamera}
+		<a
+			href={resolve('/camera')}
+			class:active={$page.url.pathname.startsWith('/camera')}
+			aria-label="Camera"
+			use:tooltip
+			title="Camera"
+		>
+			<svg viewBox="0 0 24 24" aria-hidden="true">
+				<path d={mdiVideo} />
+			</svg>
+		</a>
+	{/if}
 
 	<a
 		href={resolve('/settings')}

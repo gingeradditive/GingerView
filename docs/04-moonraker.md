@@ -387,8 +387,8 @@ La telecamera è un accessorio e passa tutta da Moonraker
   telecamera è accesa, un solo `[cam 1]` in `ustreamer` sulla porta 8080 (quella del proxy
   `/webcam/`). Spenta, il file non ha nessuna `[cam]` e Crowsnest viene fermato.
 - **Chiave `camera`**: `{ enabled, device, resolution, fps, flipHorizontal, flipVertical, rotation }`.
-  È quella che decide se la dashboard mostra la card. Si scrive per ultima: se la scrittura
-  del file o il riavvio falliscono, la dashboard non promette una telecamera che non c'è.
+  È quella che decide se il dock ha la pagina Camera. Si scrive per ultima: se la scrittura
+  del file o il riavvio falliscono, il menu non promette una telecamera che non c'è.
 - **Capovolgimento e rotazione sono del browser** (CSS sull'`<img>`, in
   [CameraStream.svelte](../src/lib/components/CameraStream.svelte)): cambiarli non riavvia
   Crowsnest. `rotation` è in gradi orari (0, 90, 180, 270); di lato l'immagine viene disegnata

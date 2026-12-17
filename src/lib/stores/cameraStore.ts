@@ -3,10 +3,10 @@ import { fetchCameraSettings } from '$lib/services/camera';
 import type { CameraSettings } from '$lib/types/camera';
 
 /**
- * Le impostazioni della telecamera, per chi deve sapere se c'è (la dashboard).
+ * Le impostazioni della telecamera, per chi deve sapere se c'è (il dock e la pagina Camera).
  *
  * `null` significa "non ancora noto": finché non si sa, la telecamera non si mostra.
- * È un accessorio, e una card che compare e sparisce a ogni apertura sarebbe peggio di
+ * È un accessorio, e una voce di menu che compare e sparisce a ogni apertura sarebbe peggio di
  * una che arriva un attimo dopo.
  */
 export const cameraSettings = writable<CameraSettings | null>(null);
@@ -28,7 +28,7 @@ export function ensureCameraSettings(): Promise<void> {
 				loaded = true;
 			})
 			.catch(() => {
-				// Resta null: niente card finché non si riesce a leggere.
+				// Resta null: niente pagina Camera finché non si riesce a leggere.
 			})
 			.finally(() => {
 				inFlight = null;

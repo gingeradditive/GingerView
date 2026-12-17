@@ -107,9 +107,9 @@
 			setCameraSettings(after);
 
 			if (!after.enabled) {
-				toastActions.success('system', 'Camera turned off', 'It no longer shows on the dashboard.');
+				toastActions.success('system', 'Camera turned off', 'Its page is gone from the menu.');
 			} else if (!restarts || (await waitForCamera())) {
-				toastActions.success('system', 'Camera saved!', 'You can see it on the dashboard.');
+				toastActions.success('system', 'Camera saved!', 'Open it from the menu at the bottom.');
 			} else {
 				toastActions.error(
 					'system',
@@ -156,7 +156,7 @@
 			<span class="row-text">
 				<span class="row-title">Camera</span>
 				<span class="row-hint">
-					The camera is optional. Turn it on to watch the print from the dashboard.
+					The camera is optional. Turn it on to get its page in the menu at the bottom.
 				</span>
 			</span>
 			<span class="track" class:on={draft.enabled} aria-hidden="true"

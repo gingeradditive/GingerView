@@ -139,7 +139,7 @@ export function needsStreamerRestart(before: CameraSettings, after: CameraSettin
  * Applica le impostazioni: riscrive `crowsnest.conf` e riavvia (o ferma) Crowsnest solo
  * se serve, poi le salva. Capovolgimento e rotazione sono del browser e non toccano lo streamer.
  *
- * Il database si scrive per ultimo: se qualcosa va storto prima, la dashboard non
+ * Il database si scrive per ultimo: se qualcosa va storto prima, il menu non
  * promette una telecamera che non è stata configurata.
  */
 export async function applyCameraSettings(

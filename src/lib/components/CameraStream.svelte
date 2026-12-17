@@ -39,8 +39,7 @@
 	});
 </script>
 
-<!-- Uno span: nella card sta dentro un pulsante, dove un div non è ammesso. -->
-<span class="camera-stream">
+<div class="camera-stream">
 	<img
 		{src}
 		{alt}
@@ -50,11 +49,10 @@
 		use:stream
 		onerror={() => onerror?.()}
 	/>
-</span>
+</div>
 
 <style>
 	.camera-stream {
-		display: block;
 		position: relative;
 		width: 100%;
 		height: 100%;
