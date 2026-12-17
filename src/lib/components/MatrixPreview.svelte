@@ -8,6 +8,7 @@
 		width = 64,
 		height = 8,
 		brightness = 15,
+		glow = true,
 		label
 	}: {
 		rows: string[];
@@ -15,6 +16,8 @@
 		height?: number;
 		/** 0–15: il livello basso del MAX7219 è fioco ma acceso. */
 		brightness?: number;
+		/** Alone attorno ai punti accesi: superfluo negli esempi piccoli. */
+		glow?: boolean;
 		/** Testo per gli screen reader: cosa mostra la matrice, a parole. */
 		label: string;
 	} = $props();
@@ -29,6 +32,7 @@
 
 <svg
 	class="matrix"
+	class:glow
 	viewBox="0 0 {width} {height}"
 	role="img"
 	aria-label={label}
@@ -58,6 +62,8 @@
 	}
 	circle.on {
 		fill: #ff3b2f;
+	}
+	.glow circle.on {
 		filter: drop-shadow(0 0 0.25px #ff3b2f);
 	}
 </style>

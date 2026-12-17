@@ -1,6 +1,7 @@
 <script lang="ts">
 	import SettingsSheet from '$lib/components/SettingsSheet.svelte';
 	import MatrixPreview from '$lib/components/MatrixPreview.svelte';
+	import { MATRIX_PRINT_SAMPLES } from '$lib/matrix-samples';
 	import { onMount } from 'svelte';
 	import { LoaderCircle, Minus, Plus, Sun, SunDim, TriangleAlert } from 'lucide-svelte';
 	import {
@@ -34,13 +35,13 @@
 	/** Ogni quanto chiedere il frame: abbastanza da seguire uno scorrimento. */
 	const FRAME_POLL_MS = 400;
 
-	const PRINT_OPTIONS: { id: MatrixPrintDisplay; label: string; sample: string }[] = [
-		{ id: 'text', label: 'Text', sample: 'Printing' },
-		{ id: 'percent', label: 'Percentage', sample: '47%' },
-		{ id: 'bar', label: 'Progress bar', sample: '▰▰▰▰▱▱▱▱' },
-		{ id: 'percentBar', label: '% and bar', sample: '47% ▰▰▰▱▱' },
-		{ id: 'elapsed', label: 'Time elapsed', sample: '3h 12m' },
-		{ id: 'remaining', label: 'Time left', sample: '-2h 48m' }
+	const PRINT_OPTIONS: { id: MatrixPrintDisplay; label: string }[] = [
+		{ id: 'text', label: 'Text' },
+		{ id: 'percent', label: 'Percentage' },
+		{ id: 'bar', label: 'Progress bar' },
+		{ id: 'percentBar', label: '% and bar' },
+		{ id: 'elapsed', label: 'Time elapsed' },
+		{ id: 'remaining', label: 'Time left' }
 	];
 
 	const SCROLL_OPTIONS: { id: MatrixScrollSpeed; label: string }[] = [
@@ -293,7 +294,9 @@
 								onclick={() =>
 									status?.printDisplay !== option.id && save({ printDisplay: option.id })}
 							>
-								<span class="sample" aria-hidden="true">{option.sample}</span>
+								<span class="sample" aria-hidden="true">
+									<MatrixPreview rows={MATRIX_PRINT_SAMPLES[option.id]} label="" glow={false} />
+								</span>
 								<span class="option-label">{option.label}</span>
 							</button>
 						{/each}
@@ -712,15 +715,9 @@
 	.sample {
 		width: 100%;
 		box-sizing: border-box;
-		padding: 4px 8px;
+		padding: 6px;
 		border-radius: 6px;
-		background: #1a0605;
-		color: #ff4a3d;
-		font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-		font-size: 0.8rem;
-		font-weight: 700;
-		white-space: nowrap;
-		overflow: hidden;
+		background: #120303;
 	}
 	.option-label {
 		font-size: 0.85rem;
