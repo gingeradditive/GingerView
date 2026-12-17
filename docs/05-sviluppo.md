@@ -25,7 +25,7 @@ espone il dev server sulla rete locale, comodo per aprirlo dal telefono. Vedi
 
 Il server di sviluppo Vite parte su `http://localhost:5173` e, con `GINGERVIEW_PRINTER`
 impostato, **fa da nginx**: inoltra `/printer`, `/server`, `/machine`, `/access`, `/api`,
-`/service` e `/websocket` alla porta 80 della stampante, riscrivendo l'`Origin` (Moonraker
+`/service`, `/webcam` e `/websocket` alla porta 80 della stampante, riscrivendo l'`Origin` (Moonraker
 rifiuta il websocket da `localhost`). L'app resta same-origin come in produzione: niente
 `cors_domains` da toccare sulle stampanti, e Moonraker e G2-Service passano entrambi dal
 loro nginx. Il proxy è in [vite.config.ts](../vite.config.ts) e non finisce mai nel bundle.
@@ -40,7 +40,10 @@ Per sviluppare senza toccare una stampante vera:
 
 Con `VITE_DEMO=1` il simulatore di [src/lib/demo/](../src/lib/demo/) (lo stesso della demo per
 fiera) intercetta nel browser `fetch` e `WebSocket` verso le API della stampante e risponde con
-una G2 virtuale: temperature, movimenti, file, stampe, storico, aggiornamenti, rete, USB. Lo
+una G2 virtuale: temperature, movimenti, file, stampe, storico, aggiornamenti, rete, USB. La
+telecamera è un'immagine disegnata ([src/lib/demo/webcam.ts](../src/lib/demo/webcam.ts)): un
+`<img>` non passa da `fetch`, quindi il simulatore la sostituisce alla fonte. È spenta di default,
+come sulla macchina vera: si accende da _Settings → Camera_. Lo
 stato vive nel browser di chi apre la pagina. In questa modalità [vite.config.ts](../vite.config.ts)
 spegne il proxy, quindi nessuna richiesta può raggiungere `GINGERVIEW_PRINTER` anche se è
 impostata. Le pagine elencate in `hiddenRoutes` di [src/lib/demo/config.ts](../src/lib/demo/config.ts)
@@ -48,6 +51,19 @@ sono nascoste anche qui.
 
 Senza il flag il simulatore non entra nel bundle, e una build con `VITE_DEMO=1` verso `build/`
 viene rifiutata: `build/` è ciò che scaricano le stampanti.
+
+**Simulatore + G2-Service vero.** Con `--service` Moonraker resta simulato ma `/service/` va a un
+G2-Service vero, di solito quello avviato in locale con il suo `./rundev.sh` (in mock):
+
+```bash
+./rundev.sh --sim --service localhost:8000
+```
+
+Serve a provare le pagine di sistema contro il servizio vero senza una stampante, per esempio
+_Settings → LED matrix_ insieme alla matrice virtuale di G2-Service
+(`matrix_daemon.py --preview`, vedi la sua doc 06). Vale solo in sviluppo: il simulatore lascia
+passare `/service/` solo con `import.meta.env.DEV`, quindi una build della demo simula sempre
+tutto.
 
 Le variabili `VITE_*` restano come alternativa per chiamare un host direttamente, ma in quel
 caso il browser va cross-origin e `localhost:5173` deve essere tra le `cors_domains` di

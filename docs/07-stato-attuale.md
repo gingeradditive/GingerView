@@ -11,6 +11,35 @@ cose già note o si scambi un segnaposto per un bug.
 - Dashboard, in sola lettura: temperature, flusso, altezza Z, pellet, info job, avanzamento, ETA.
 - Controlli di stampa: pausa, resume, cancel.
 - Ventola e luce (`LED_CAMERA`) con popup a slider.
+- Telecamera, **opzionale**: spenta di default, si accende da _Settings → Camera_
+  ([+page.svelte](../src/routes/settings/camera/+page.svelte)). La pagina elenca le webcam USB
+  collegate (una qualsiasi, non solo il modello consigliato), fa scegliere risoluzione e fps,
+  capovolge o ruota l'immagine (90°, 180°, 270°) e mostra l'anteprima dal vivo. Salvando,
+  GingerView riscrive `crowsnest.conf` e riavvia Crowsnest: vedi
+  [04 — Telecamera](04-moonraker.md#telecamera).
+- Pagina **Camera** (`/camera`, [+page.svelte](../src/routes/camera/+page.svelte)), con la sua
+  voce nel dock subito dopo Dashboard, **solo se la telecamera è accesa**: senza, il dock è
+  quello di sempre. Mostra a tutta pagina lo stream MJPEG di Crowsnest, preso da
+  `/webcam/?action=stream` sulla stessa origine, aperto solo mentre la pagina è a schermo e la
+  scheda del browser è in primo piano. Se la telecamera è accesa ma non risponde (scollegata,
+  Crowsnest fermo, proxy `/webcam/` assente) la pagina mostra "Camera not available." con
+  **Retry**. I comandi stanno sopra il video, bianchi pieni:
+  - in basso a destra (al centro sul telefono) una barra con lo **zoom digitale** fino a 4×, in
+    un pezzo solo ([ZoomStepper.svelte](../src/lib/components/ZoomStepper.svelte): meno, livello
+    che riporta all'intera, più; anche pizzico, rotella e doppio tocco; da ingrandita si
+    trascina, e non si salva) e la **luce** (lo stesso `LED_CAMERA` e lo stesso tasto della
+    dashboard);
+  - in alto a destra lo **schermo intero**: la pagina copre il dock, quindi funziona anche su
+    iPhone; dove il browser lo consente sparisce anche la sua barra. A schermo intero i comandi
+    svaniscono dopo 3 secondi e tornano al primo tocco;
+  - in alto a sinistra, solo durante una stampa, l'**etichetta di stato**
+    ([CameraPrintBadge.svelte](../src/lib/components/CameraPrintBadge.svelte)): percentuale e
+    tempo rimanente, con lo stesso conto della dashboard, a cui porta toccandola.
+
+  Zoom e spostamento sono l'azione [zoom-pan.ts](../src/lib/actions/zoom-pan.ts). Le macchine
+  installate prima devono rilanciare `install.sh` per avere il proxy: vedi
+  [06 — Deploy](06-deploy.md).
+
 - Browser file: navigazione cartelle, thumbnail, metadati, upload, crea cartella, rinomina,
   sposta, elimina.
 - Impostazioni rete: stato unificato Wi-Fi/Ethernet, elenco reti e nuova scansione,
@@ -92,12 +121,6 @@ cose già note o si scambi un segnaposto per un bug.
   [04 — Statistics](04-moonraker.md#statistics).
 
 ## Segnaposto
-
-### Webcam assente
-
-Le macchine hanno una camera e G2-OS include già **Crowsnest**, quindi lo stream esiste lato
-macchina. GingerView non lo mostra da nessuna parte e `install.sh` non configura il proxy
-`/webcam/`. Dove inserirla nell'interfaccia è ancora da decidere (Q11).
 
 ### La pagina Movement non muove ancora del tutto
 

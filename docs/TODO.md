@@ -43,10 +43,6 @@ l'area indica l'argomento, non lo stato, così un task che si sblocca mantiene i
 
 - `PRN-3` Portare in GingerSlicer una copia della checklist di `PrintStartWizard` (materiale, tubi vuoti, ugello e piatto, spray, valvola essiccatore) come conferma prima di "Upload and Print", che oggi avvia la stampa senza passare da GingerView — rimandato
 
-## CAM — Webcam
-
-- `CAM-1` Mostrare lo stream Crowsnest nell'interfaccia e aggiungere il proxy `/webcam/` all'installer → Q11
-
 ## SET — Sottopagine Impostazioni
 
 - `SET-10` Decidere quando disattivare il config editor (`CONFIG_EDITOR_ENABLED = false`) e se la rotta va rimossa del tutto: oggi resta raggiungibile scrivendo l'URL a mano. Se la rotta sparisce vanno disinstallate anche le dipendenze CodeMirror (`codemirror`, `@codemirror/*`, `@lezer/highlight`) e cancellato `src/lib/editor/`, usati solo lì — pronto

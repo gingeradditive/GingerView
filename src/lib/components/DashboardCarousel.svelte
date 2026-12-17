@@ -11,8 +11,6 @@
 	import DashboardPelletPanel from '$lib/components/DashboardPelletPanel.svelte';
 	import DashboardSpeedPanel from '$lib/components/DashboardSpeedPanel.svelte';
 
-	const pageCount = 5;
-
 	// Stessa condizione dell'ultima media query in fondo al file: i cinque pannelli
 	// sono tutti a schermo e non c'è niente da far scorrere.
 	const allVisibleQuery = '(min-width: 1200px) and (min-height: 600px)';
@@ -20,7 +18,8 @@
 	const tabletQuery = '(min-width: 768px) and (min-height: 600px)';
 
 	let emblaApi: EmblaCarouselType | undefined = $state();
-	let visibleCount = $state(1);
+	// Vero quando tutte le card sono a schermo e il carosello è spento.
+	let allVisible = $state(false);
 
 	// Le slide che si vedono adesso. Embla tiene tutte le slide nel DOM, quindi senza
 	// questo elenco i pannelli fuori schermo continuerebbero a interrogare Moonraker:
@@ -33,6 +32,9 @@
 		// Su telefono la card sta al centro e le vicine spuntano ai lati: si vede che si scorre.
 		align: 'center',
 		startIndex: 2,
+		// Una slide che tocca soltanto il bordo (la prima fuori schermo, su tablet) non è in
+		// vista: senza soglia risultava visibile e il suo pannello interrogava Moonraker per nessuno.
+		inViewThreshold: 0.01,
 		// Con tutto a schermo il carosello si spegne: niente trascinamento a vuoto.
 		breakpoints: {
 			[tabletQuery]: { align: 'start' },
@@ -52,22 +54,17 @@
 	};
 
 	// Da spento Embla non tiene più il conto delle slide visibili: lì sono tutte.
-	const isInView = (index: number): boolean =>
-		visibleCount >= pageCount || slidesInView.includes(index);
+	const isInView = (index: number): boolean => allVisible || slidesInView.includes(index);
 
-	const updateVisibleCount = (): void => {
-		// Stesse condizioni delle media query in fondo al file: l'altezza serve a tenere il
-		// telefono in orizzontale sul layout a una slide (vedi i breakpoint in app.css).
-		if (window.matchMedia(allVisibleQuery).matches) visibleCount = 5;
-		else if (window.matchMedia('(min-width: 768px) and (min-height: 600px)').matches)
-			visibleCount = 3;
-		else visibleCount = 1;
+	// Stessa condizione della media query in fondo al file.
+	const updateAllVisible = (): void => {
+		allVisible = window.matchMedia(allVisibleQuery).matches;
 	};
 
 	onMount(() => {
-		updateVisibleCount();
-		window.addEventListener('resize', updateVisibleCount);
-		return () => window.removeEventListener('resize', updateVisibleCount);
+		updateAllVisible();
+		window.addEventListener('resize', updateAllVisible);
+		return () => window.removeEventListener('resize', updateAllVisible);
 	});
 </script>
 

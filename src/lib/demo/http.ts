@@ -392,6 +392,36 @@ const routes: [string, RegExp, Handler][] = [
 		}
 	],
 	['POST', /^\/machine\/(reboot|shutdown)$/, () => ok('ok')],
+	['POST', /^\/machine\/services\/(restart|stop|start)$/, () => ok('ok')],
+	[
+		'GET',
+		/^\/machine\/peripherals\/video$/,
+		() =>
+			ok({
+				v4l2_devices: [
+					{
+						device_name: 'video0',
+						device_path: '/dev/video0',
+						camera_name: 'Virtual G2 camera',
+						capabilities: ['VIDEO_CAPTURE', 'STREAMING'],
+						path_by_id: '/dev/v4l/by-id/usb-Ginger_Virtual_G2_camera-video-index0',
+						modes: [
+							{ format: 'YUYV', resolutions: ['640x480', '1280x720'] },
+							{ format: 'MJPG', resolutions: ['640x480', '1280x720', '1920x1080'] }
+						]
+					},
+					// Come sul Raspberry vero: un dispositivo interno che non è una webcam.
+					{
+						device_name: 'video14',
+						device_path: '/dev/video14',
+						camera_name: 'bcm2835-isp',
+						capabilities: ['VIDEO_CAPTURE', 'STREAMING'],
+						path_by_id: null,
+						modes: []
+					}
+				]
+			})
+	],
 
 	// --- G2-Service ---
 	['GET', /^\/service\/network\/status$/, () => json(host.networkStatus())],
@@ -431,6 +461,26 @@ const routes: [string, RegExp, Handler][] = [
 			const body = await readJson(request);
 			const result = host.setTimezone(String(body.timezone ?? ''));
 			return result ? json(result) : serviceFail(400, 'INVALID_INPUT', 'Unknown time zone');
+		}
+	],
+	['GET', /^\/service\/matrix$/, () => json(host.getMatrix())],
+	// Nel simulatore non c'è una matrice da guardare: l'anteprima dice che non è disponibile.
+	[
+		'GET',
+		/^\/service\/matrix\/frame$/,
+		() => json({ available: false, width: 64, height: 8, rows: [], brightness: 0 })
+	],
+	[
+		'POST',
+		/^\/service\/matrix$/,
+		async ({ request }) => {
+			const result = host.setMatrix(await readJson(request));
+			return result
+				? json(result)
+				: json(
+						{ detail: [{ loc: ['body'], msg: 'Value out of range', type: 'value_error' }] },
+						422
+					);
 		}
 	],
 	['GET', /^\/service\/usb$/, () => json({ mounted: true })],
@@ -479,6 +529,15 @@ export async function handleRequest(request: Request): Promise<Response | null> 
 	const url = new URL(request.url, window.location.href);
 	const path = url.pathname;
 	if (!API_PREFIXES.some((prefix) => path.startsWith(prefix))) return null;
+	// `rundev.sh --sim --service HOST`: G2-Service è vero, ci pensa il proxy di Vite. Solo in
+	// sviluppo: una build della demo simula sempre tutto.
+	if (
+		path.startsWith('/service/') &&
+		import.meta.env.DEV &&
+		import.meta.env.VITE_DEMO_REAL_SERVICE === '1'
+	) {
+		return null;
+	}
 
 	const method = request.method.toUpperCase();
 	if (demoConfig.blockedActions.includes(`${method} ${path}`)) {

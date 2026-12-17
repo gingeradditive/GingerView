@@ -40,6 +40,7 @@ Oggetti sottoscritti per componente:
 | `DashboardFlowPanel`         | `gcode_move`, `motion_report`, `print_stats`                                                                                                                         |
 | `DashboardZHeightPanel`      | `toolhead=position,axis_maximum`, `gcode_move=gcode_position`, `print_stats=state`                                                                                   |
 | `DashboardQuickActionsPanel` | `fan`, `led LED_CAMERA`                                                                                                                                              |
+| `/camera`                    | `led LED_CAMERA`; `print_stats`, `virtual_sdcard` (etichetta di stato, `CameraPrintBadge`)                                                                           |
 | `ToolheadPosition`           | `toolhead=position,homed_axes,axis_minimum,axis_maximum`, `gcode_move=gcode_position`, `stepper_enable=steppers`, `motion_report=live_position`, `print_stats=state` |
 
 **La testina a schermo segue la posizione reale.** `toolhead.position` è la posizione _comandata_:
@@ -123,7 +124,7 @@ Comandi effettivamente inviati dall'interfaccia:
 | `RESUME`                                                                                                                                | `DashboardControlPanel`                                                                                                                                                                           |
 | `CANCEL_PRINT`                                                                                                                          | `DashboardControlPanel`, dopo conferma                                                                                                                                                            |
 | `M106 S<0-255>`                                                                                                                         | `DashboardControlPanel` / `DashboardQuickActionsPanel` — velocità ventola                                                                                                                         |
-| `SET_LED LED=LED_CAMERA WHITE=<0.00-1.00>`                                                                                              | `DashboardControlPanel` / `DashboardQuickActionsPanel` — luce                                                                                                                                     |
+| `SET_LED LED=LED_CAMERA WHITE=<0.00-1.00>`                                                                                              | `DashboardControlPanel` / `DashboardQuickActionsPanel` / `/camera` — luce                                                                                                                         |
 | `G28`                                                                                                                                   | `movementStore` — `startHoming()` (pulsante Home di `ToolheadPosition`, dietro conferma `HomingWarningModal`) e primo passo di `startExtrudeSequence()`, saltato se `homed_axes` contiene già xyz |
 | `M84`                                                                                                                                   | `ToolheadPosition` — pulsante Disable motors                                                                                                                                                      |
 | `G90` + `G1 Z<z> F420` / `G1 X<x> Y<y> F6000`                                                                                           | `movementStore` — `moveToolhead()` del jog di `ToolheadPosition`; salendo prima Z, scendendo prima XY                                                                                             |
@@ -364,6 +365,39 @@ attuali della macchina è segnato **Active**; sotto c'è il link "Manage presets
 
 Il database si legge e si scrive con
 [moonraker-database.ts](../src/lib/services/moonraker-database.ts) (`getDbItem` / `setDbItem`).
+
+### Telecamera
+
+La telecamera è un accessorio e passa tutta da Moonraker
+([camera.ts](../src/lib/services/camera.ts)); G2-Service non c'entra.
+
+| Endpoint                                                    | Chi lo chiama                     | Scopo                                                          |
+| ----------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------- |
+| `GET /machine/peripherals/video`                            | `/settings/camera`                | Le webcam collegate, con formati e risoluzioni                 |
+| `GET /server/database/item?namespace=gingerview&key=camera` | `cameraStore`, `/settings/camera` | Le impostazioni salvate                                        |
+| `POST /server/database/item` (chiave `camera`)              | `/settings/camera`                | Salva le impostazioni                                          |
+| `POST /server/files/upload` (`config/crowsnest.conf`)       | `/settings/camera`                | Riscrive la configurazione di Crowsnest                        |
+| `POST /machine/services/restart?service=crowsnest`          | `/settings/camera`                | Riavvia lo streamer dopo una modifica (`stop` se la si spegne) |
+
+- **Quali dispositivi sono webcam.** Il Raspberry espone come V4L2 anche codec e ISP interni
+  (`bcm2835-*`): si tengono solo i dispositivi con `VIDEO_CAPTURE` e almeno un formato con
+  risoluzioni. Le risoluzioni proposte sono quelle del formato `MJPG`, che lo streamer inoltra
+  senza ricodificare. In `crowsnest.conf` finisce `path_by_id`, stabile tra un riavvio e
+  l'altro a differenza di `/dev/video0`.
+- **`crowsnest.conf` è generato per intero**, mai modificato a pezzi: `[crowsnest]` e, se la
+  telecamera è accesa, un solo `[cam 1]` in `ustreamer` sulla porta 8080 (quella del proxy
+  `/webcam/`). Spenta, il file non ha nessuna `[cam]` e Crowsnest viene fermato.
+- **Chiave `camera`**: `{ enabled, device, resolution, fps, flipHorizontal, flipVertical, rotation }`.
+  È quella che decide se il dock ha la pagina Camera. Si scrive per ultima: se la scrittura
+  del file o il riavvio falliscono, il menu non promette una telecamera che non c'è.
+- **Capovolgimento e rotazione sono del browser** (CSS sull'`<img>`, in
+  [CameraStream.svelte](../src/lib/components/CameraStream.svelte)): cambiarli non riavvia
+  Crowsnest. `rotation` è in gradi orari (0, 90, 180, 270); di lato l'immagine viene disegnata
+  con larghezza e altezza scambiate e poi girata, così resta intera nel suo riquadro.
+- Dopo un riavvio lo streamer impiega qualche secondo ad aprire la webcam: la pagina prova
+  `/webcam/?action=snapshot` per 15 secondi prima di dire che non risponde.
+- Crowsnest non si accorge di una webcam collegata a caldo: dopo averla collegata serve un
+  salvataggio dalla pagina (che lo riavvia) o un riavvio della stampante.
 
 ### Statistics
 
