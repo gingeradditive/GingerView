@@ -365,6 +365,36 @@ attuali della macchina è segnato **Active**; sotto c'è il link "Manage presets
 Il database si legge e si scrive con
 [moonraker-database.ts](../src/lib/services/moonraker-database.ts) (`getDbItem` / `setDbItem`).
 
+### Telecamera
+
+La telecamera è un accessorio e passa tutta da Moonraker
+([camera.ts](../src/lib/services/camera.ts)); G2-Service non c'entra.
+
+| Endpoint                                                    | Chi lo chiama                     | Scopo                                                          |
+| ----------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------- |
+| `GET /machine/peripherals/video`                            | `/settings/camera`                | Le webcam collegate, con formati e risoluzioni                 |
+| `GET /server/database/item?namespace=gingerview&key=camera` | `cameraStore`, `/settings/camera` | Le impostazioni salvate                                        |
+| `POST /server/database/item` (chiave `camera`)              | `/settings/camera`                | Salva le impostazioni                                          |
+| `POST /server/files/upload` (`config/crowsnest.conf`)       | `/settings/camera`                | Riscrive la configurazione di Crowsnest                        |
+| `POST /machine/services/restart?service=crowsnest`          | `/settings/camera`                | Riavvia lo streamer dopo una modifica (`stop` se la si spegne) |
+
+- **Quali dispositivi sono webcam.** Il Raspberry espone come V4L2 anche codec e ISP interni
+  (`bcm2835-*`): si tengono solo i dispositivi con `VIDEO_CAPTURE` e almeno un formato con
+  risoluzioni. Le risoluzioni proposte sono quelle del formato `MJPG`, che lo streamer inoltra
+  senza ricodificare. In `crowsnest.conf` finisce `path_by_id`, stabile tra un riavvio e
+  l'altro a differenza di `/dev/video0`.
+- **`crowsnest.conf` è generato per intero**, mai modificato a pezzi: `[crowsnest]` e, se la
+  telecamera è accesa, un solo `[cam 1]` in `ustreamer` sulla porta 8080 (quella del proxy
+  `/webcam/`). Spenta, il file non ha nessuna `[cam]` e Crowsnest viene fermato.
+- **Chiave `camera`**: `{ enabled, device, resolution, fps, flipHorizontal, flipVertical }`.
+  È quella che decide se la dashboard mostra la card. Si scrive per ultima: se la scrittura
+  del file o il riavvio falliscono, la dashboard non promette una telecamera che non c'è.
+- **Il capovolgimento è del browser** (CSS sull'`<img>`): cambiarlo non riavvia Crowsnest.
+- Dopo un riavvio lo streamer impiega qualche secondo ad aprire la webcam: la pagina prova
+  `/webcam/?action=snapshot` per 15 secondi prima di dire che non risponde.
+- Crowsnest non si accorge di una webcam collegata a caldo: dopo averla collegata serve un
+  salvataggio dalla pagina (che lo riavvia) o un riavvio della stampante.
+
 ### Statistics
 
 Tutto in [moonraker-statistics.ts](../src/lib/services/moonraker-statistics.ts), usato da

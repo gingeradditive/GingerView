@@ -30,6 +30,7 @@ configurazioni. Non richiede Node, perché `build/` arriva già compilato dal re
 | `--port N`            | `80`                                                                | Porta su cui esporre GingerView                              |
 | `--moonraker-host H`  | `127.0.0.1`                                                         | Indirizzo di Moonraker                                       |
 | `--moonraker-port N`  | `7125`                                                              | Porta di Moonraker                                           |
+| `--webcam-port N`     | `8080`                                                              | Porta dello stream Crowsnest, esposto su `/webcam/`          |
 | `--printer-data PATH` | `~USER/printer_data`                                                | Per registrare l'`update_manager`                            |
 | `--purge-mainsail`    | off                                                                 | Elimina anche i file Mainsail e la sua voce `update_manager` |
 | `--skip-packages`     | off                                                                 | Non installa nginx via apt                                   |
@@ -66,6 +67,7 @@ namespaced (`$gingerview_connection_upgrade`) per non collidere con il
 
 ```nginx
 location /websocket                            → 127.0.0.1:7125/websocket
+location /webcam/                              → 127.0.0.1:8080/
 include /etc/nginx/g2-locations.d/*.conf;      → le location degli altri servizi G2
 location ~ ^/(printer|api|access|machine|server)/ → 127.0.0.1:7125$request_uri
 location /                                     → try_files … /index.html
@@ -73,6 +75,12 @@ location /                                     → try_files … /index.html
 
 Quattro dettagli non ovvi:
 
+- **`/webcam/` è lo stream di Crowsnest** (porta 8080, `--webcam-port` per cambiarla), senza
+  buffering perché è un MJPEG che non finisce mai. La porta deve coincidere con `port:` in
+  `crowsnest.conf`, che è **scritto da GingerView** (_Settings → Camera_) sempre con 8080: non
+  va modificato a mano, perché al salvataggio successivo viene riscritto. `update.sh` non tocca nginx: una macchina installata prima che la location
+  esistesse deve rilanciare `install.sh`, e fino ad allora la card Camera mostra "Camera not
+  available.".
 - **Le altre location arrivano da una `include`.** Ogni servizio G2 deposita la propria in
   `/etc/nginx/g2-locations.d/`: G2-Service ci mette `location ^~ /service/ → 127.0.0.1:8000`
   dal proprio installer, così cambiare un suo path non richiede di toccare un file che vive in
@@ -356,8 +364,9 @@ GingerView. Il repository esiste: [gingeradditive/g2-os](https://github.com/ging
 Il modulo `modules/generic/52-gingerview` clona GingerView ed esegue `install.sh`; Mainsail
 resta solo nell'immagine di sviluppo, sulla porta 81 (`modules/special/58-mainsail-debug`).
 
-Nota utile: G2-OS include già **Crowsnest**, quindi lo stream webcam è disponibile lato
-macchina e serve solo proxarlo e mostrarlo nell'interfaccia.
+G2-OS include già **Crowsnest**: `install.sh` ne espone lo stream su `/webcam/`. La telecamera
+è un accessorio: resta spenta finché non la si accende da _Settings → Camera_, e solo allora
+la dashboard mostra la card Camera.
 
 Lo script è pensato per essere eseguito dalla pipeline durante la costruzione dell'immagine,
 non a mano su una macchina già avviata:

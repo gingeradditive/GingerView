@@ -8,8 +8,8 @@ import { defineConfig, loadEnv, type ProxyOptions } from 'vite';
  */
 const PINNING_VARS = /^VITE_(MOONRAKER|G2_SERVICE)_/;
 
-/** I percorsi che nginx, sulla stampante, gira a Moonraker e a G2-Service. */
-const PRINTER_PATHS = ['/printer', '/server', '/machine', '/access', '/api', '/service'];
+/** I percorsi che nginx, sulla stampante, gira a Moonraker, a G2-Service e a Crowsnest. */
+const PRINTER_PATHS = ['/printer', '/server', '/machine', '/access', '/api', '/service', '/webcam'];
 
 /**
  * In sviluppo il dev server fa quello che fa nginx sulla stampante: inoltra le

@@ -158,7 +158,7 @@
 
 	.z-progress-container {
 		position: relative;
-		/* Nelle colonne strette (5 pannelli su un portatile) l'asta cede spazio al testo. */
+		/* Nelle colonne strette (6 pannelli su un portatile) l'asta cede spazio al testo. */
 		width: min(80px, 30%);
 		height: 100%;
 		flex-shrink: 0;
