@@ -94,7 +94,7 @@ Tutte le pagine riservano `112px` di padding inferiore per non finire sotto la d
 
 | Rotta                           | Componente principale                         | Note                                                                                                                                                                                                            |
 | ------------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`                             | `DashboardCarousel` + `DashboardControlPanel` | 6 slide, parte dall'indice 2 (Job Info)                                                                                                                                                                         |
+| `/`                             | `DashboardCarousel` + `DashboardControlPanel` | 5 slide, 6 con la telecamera accesa; parte dall'indice 2 (Job Info)                                                                                                                                             |
 | `/movement`                     | `MovementCarousel`                            | 2 slide: `ToolheadPosition`, `ExtrudeDialog`                                                                                                                                                                    |
 | `/filelist`                     | `PageContainer` → `PrintList`                 | Browser dei file G-code                                                                                                                                                                                         |
 | `/settings`                     | elenco di voci                                | Alcune voci sono link esterni                                                                                                                                                                                   |
@@ -103,6 +103,7 @@ Tutte le pagine riservano `112px` di padding inferiore per non finire sotto la d
 | `/settings/log`                 | pagina completa                               | Download log + pulizia (vedi [04 — Moonraker](04-moonraker.md#log))                                                                                                                                             |
 | `/settings/update`              | pagina completa                               | Update manager di Moonraker: sistema e programmi, recovery, rollback (vedi [04 — Update manager](04-moonraker.md#update-manager))                                                                               |
 | `/settings/timezone`            | pagina completa                               | `TimezoneMap` + `TimezoneSelect`. Unica pagina che non parla né con Moonraker né con un servizio reale: il salvataggio è un mock (vedi [04 — Servizio di rete](04-moonraker.md#servizio-di-rete-non-moonraker)) |
+| `/settings/camera`              | pagina completa                               | Telecamera opzionale: accensione, scelta della webcam, risoluzione, fps, capovolgimento (vedi [04 — Telecamera](04-moonraker.md#telecamera))                                                                    |
 | `/settings/temperature-presets` | pagina completa                               | Preset di temperatura del popup della dashboard: PLA/PETG di base più quelli personalizzati, nel database di Moonraker (vedi [04 — Preferenze](04-moonraker.md#preferenze-di-gingerview))                       |
 | `/settings/config-editor`       | pagina completa                               | Editor dei config: albero della root `config` + editor CodeMirror + riavvii. Pagina **di sviluppo**, nascosta da `CONFIG_EDITOR_ENABLED` (vedi [04 — Config editor](04-moonraker.md#config-editor))             |
 | `/settings/history`             | pagina completa                               | Elenco job stampati (vedi [04 — History](04-moonraker.md#history))                                                                                                                                              |
@@ -120,11 +121,11 @@ servono al tecnico che si collega dal portatile. Le soglie sono queste, elencate
 | `max-width: 767.98px`                     | Telefono in verticale: il caso reale                                          |
 | `max-width: 1023.98px`                    | Due colonne affiancate non ci stanno più (config editor, dettagli di un file) |
 | `min-width: 768px` e `min-height: 600px`  | Schermo grande: 3 slide in dashboard, 2 in movimento                          |
-| `min-width: 1200px` e `min-height: 600px` | Schermo largo: 6 slide in dashboard, pallini di navigazione nascosti          |
+| `min-width: 1200px` e `min-height: 600px` | Schermo largo: tutte le slide in dashboard, pallini di navigazione nascosti   |
 
 Le soglie che decidono **quante slide** mostrare chiedono anche l'altezza perché la larghezza da
 sola non distingue un telefono in orizzontale (~850×390) da un portatile: senza `min-height` un
-telefono ruotato finiva sul layout a 3 o 6 pannelli su 390px di altezza. Le soglie `max` usano
+telefono ruotato finiva sul layout a 3 o più pannelli su 390px di altezza. Le soglie `max` usano
 `.98px` perché con il viewport a larghezza frazionaria (zoom del browser) `767`/`768` secchi
 lascerebbero scoperta la fascia intermedia.
 
@@ -248,7 +249,7 @@ utenti non capivano dal cellulare che c'erano altre card:
   `transform` di Embla, quindi la card selezionata non cambia. Mai con "riduci movimento" né da
   tablet in su.
 
-Da tablet in su il layout resta quello di prima (tre o sei card affiancate, allineate a
+Da tablet in su il layout resta quello di prima (tre card, o tutte, affiancate, allineate a
 sinistra); nella dashboard a tre card la scritta compare al posto dei puntini.
 
 La query è una **funzione** e non una stringa perché non tutti i pannelli sanno da subito cosa

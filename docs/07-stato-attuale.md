@@ -11,14 +11,21 @@ cose già note o si scambi un segnaposto per un bug.
 - Dashboard, in sola lettura: temperature, flusso, altezza Z, pellet, info job, avanzamento, ETA.
 - Controlli di stampa: pausa, resume, cancel.
 - Ventola e luce (`LED_CAMERA`) con popup a slider.
-- Telecamera: card **Camera** in fondo al carosello della dashboard
-  ([DashboardCameraPanel.svelte](../src/lib/components/DashboardCameraPanel.svelte)) con lo
-  stream MJPEG di Crowsnest, preso da `/webcam/?action=stream` sulla stessa origine. Lo stream
-  resta aperto solo mentre la card è a schermo e la scheda del browser è in primo piano; un
-  tocco lo apre in una finestra grande. Se la camera non risponde (Crowsnest fermo, camera
-  scollegata, proxy `/webcam/` assente) la card mostra "Camera not available." con **Retry**.
-  Le macchine installate prima di questa card devono rilanciare `install.sh` per avere il
-  proxy: vedi [06 — Deploy](06-deploy.md).
+- Telecamera, **opzionale**: spenta di default, si accende da _Settings → Camera_
+  ([+page.svelte](../src/routes/settings/camera/+page.svelte)). La pagina elenca le webcam USB
+  collegate (una qualsiasi, non solo il modello consigliato), fa scegliere risoluzione e fps,
+  capovolge l'immagine in orizzontale o verticale e mostra l'anteprima dal vivo. Salvando,
+  GingerView riscrive `crowsnest.conf` e riavvia Crowsnest: vedi
+  [04 — Telecamera](04-moonraker.md#telecamera).
+- Card **Camera** in fondo al carosello della dashboard
+  ([DashboardCameraPanel.svelte](../src/lib/components/DashboardCameraPanel.svelte)), **solo
+  se la telecamera è accesa**: senza, la dashboard ha le solite cinque card. Mostra lo stream
+  MJPEG di Crowsnest, preso da `/webcam/?action=stream` sulla stessa origine. Lo stream resta
+  aperto solo mentre la card è a schermo e la scheda del browser è in primo piano; un tocco lo
+  apre in una finestra grande. Se la telecamera è accesa ma non risponde (scollegata, Crowsnest
+  fermo, proxy `/webcam/` assente) la card resta e mostra "Camera not available." con
+  **Retry**. Le macchine installate prima di questa card devono rilanciare `install.sh` per
+  avere il proxy: vedi [06 — Deploy](06-deploy.md).
 - Browser file: navigazione cartelle, thumbnail, metadati, upload, crea cartella, rinomina,
   sposta, elimina.
 - Impostazioni rete: stato unificato Wi-Fi/Ethernet, elenco reti e nuova scansione,

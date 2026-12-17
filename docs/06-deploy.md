@@ -77,7 +77,8 @@ Quattro dettagli non ovvi:
 
 - **`/webcam/` è lo stream di Crowsnest** (porta 8080, `--webcam-port` per cambiarla), senza
   buffering perché è un MJPEG che non finisce mai. La porta deve coincidere con `port:` in
-  `crowsnest.conf`. `update.sh` non tocca nginx: una macchina installata prima che la location
+  `crowsnest.conf`, che è **scritto da GingerView** (_Settings → Camera_) sempre con 8080: non
+  va modificato a mano, perché al salvataggio successivo viene riscritto. `update.sh` non tocca nginx: una macchina installata prima che la location
   esistesse deve rilanciare `install.sh`, e fino ad allora la card Camera mostra "Camera not
   available.".
 - **Le altre location arrivano da una `include`.** Ogni servizio G2 deposita la propria in
@@ -363,8 +364,9 @@ GingerView. Il repository esiste: [gingeradditive/g2-os](https://github.com/ging
 Il modulo `modules/generic/52-gingerview` clona GingerView ed esegue `install.sh`; Mainsail
 resta solo nell'immagine di sviluppo, sulla porta 81 (`modules/special/58-mainsail-debug`).
 
-G2-OS include già **Crowsnest**: `install.sh` ne espone lo stream su `/webcam/` e la dashboard
-lo mostra nella card Camera.
+G2-OS include già **Crowsnest**: `install.sh` ne espone lo stream su `/webcam/`. La telecamera
+è un accessorio: resta spenta finché non la si accende da _Settings → Camera_, e solo allora
+la dashboard mostra la card Camera.
 
 Lo script è pensato per essere eseguito dalla pipeline durante la costruzione dell'immagine,
 non a mano su una macchina già avviata:

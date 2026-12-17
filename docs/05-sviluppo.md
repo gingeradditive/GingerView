@@ -42,7 +42,8 @@ Con `VITE_DEMO=1` il simulatore di [src/lib/demo/](../src/lib/demo/) (lo stesso 
 fiera) intercetta nel browser `fetch` e `WebSocket` verso le API della stampante e risponde con
 una G2 virtuale: temperature, movimenti, file, stampe, storico, aggiornamenti, rete, USB. La
 telecamera è un'immagine disegnata ([src/lib/demo/webcam.ts](../src/lib/demo/webcam.ts)): un
-`<img>` non passa da `fetch`, quindi il simulatore la sostituisce alla fonte. Lo
+`<img>` non passa da `fetch`, quindi il simulatore la sostituisce alla fonte. È spenta di default,
+come sulla macchina vera: si accende da _Settings → Camera_. Lo
 stato vive nel browser di chi apre la pagina. In questa modalità [vite.config.ts](../vite.config.ts)
 spegne il proxy, quindi nessuna richiesta può raggiungere `GINGERVIEW_PRINTER` anche se è
 impostata. Le pagine elencate in `hiddenRoutes` di [src/lib/demo/config.ts](../src/lib/demo/config.ts)
