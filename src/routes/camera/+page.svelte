@@ -1,12 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { LoaderCircle, Maximize, Minimize, Minus, Plus, VideoOff } from 'lucide-svelte';
+	import { LoaderCircle, Maximize, VideoOff, X } from 'lucide-svelte';
 	import { mdiLightbulb, mdiLightbulbOff } from '@mdi/js';
 	import { tooltip } from '$lib/actions/tooltip';
 	import { createZoomPan } from '$lib/actions/zoom-pan';
+	import CameraPrintBadge from '$lib/components/CameraPrintBadge.svelte';
 	import CameraStream from '$lib/components/CameraStream.svelte';
 	import QuickActionSliderPopup from '$lib/components/QuickActionSliderPopup.svelte';
+	import ZoomStepper from '$lib/components/ZoomStepper.svelte';
 	import { sendGcode } from '$lib/services/moonraker-gcode';
 	import { subscribeWhileVisible } from '$lib/services/panel-subscription.svelte';
 	import { getWebcamStreamUrl } from '$lib/services/webcam';
@@ -40,7 +42,6 @@
 	// l'immagine torna intera.
 	let zoom = $state(1);
 	const zoomPan = createZoomPan((scale) => (zoom = scale));
-	const zoomLabel = $derived(`${zoom.toFixed(1)}×`);
 
 	// --- luce (la stessa della dashboard) ------------------------------------
 	type LightStatus = { 'led LED_CAMERA'?: { color_data?: number[][] } };
@@ -67,16 +68,39 @@
 	};
 
 	// --- schermo intero ------------------------------------------------------
-	// A schermo intero va la pagina, non il riquadro: le finestre (la luce) sono
-	// figlie di <body> e dentro un riquadro a schermo intero non si vedrebbero.
-	// La pagina Camera (video e comandi) copre il resto con `position: fixed`.
-	let canFullscreen = $state(false);
+	// È uno stato della pagina, non del browser: la pagina copre il dock con
+	// `position: fixed`, e questo funziona ovunque, iPhone compreso. Dove il browser lo
+	// consente gli si chiede in più di togliere la sua barra. Ci va il documento, non il
+	// riquadro: le finestre (la luce) sono figlie di <body> e da dentro un riquadro a
+	// schermo intero non si vedrebbero.
 	let isFullscreen = $state(false);
 
 	const toggleFullscreen = (): void => {
-		if (document.fullscreenElement) document.exitFullscreen();
-		else document.documentElement.requestFullscreen().catch(() => {});
+		isFullscreen = !isFullscreen;
+		if (!document.fullscreenEnabled) return;
+		if (isFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+		else if (document.fullscreenElement) document.exitFullscreen();
 	};
+
+	// A schermo intero i comandi si tolgono di mezzo dopo qualche secondo e tornano al
+	// primo tocco o movimento. Mai mentre si regola la luce.
+	const HIDE_AFTER_MS = 3000;
+	let controlsHidden = $state(false);
+	let hideTimer: ReturnType<typeof setTimeout> | undefined;
+
+	const wakeControls = (): void => {
+		controlsHidden = false;
+		clearTimeout(hideTimer);
+		if (isFullscreen && !lightPopupOpen)
+			hideTimer = setTimeout(() => (controlsHidden = true), HIDE_AFTER_MS);
+	};
+
+	$effect(() => {
+		void isFullscreen;
+		void lightPopupOpen;
+		wakeControls();
+		return () => clearTimeout(hideTimer);
+	});
 
 	onMount(() => {
 		ensureCameraSettings();
@@ -86,10 +110,9 @@
 		onVisibility();
 		document.addEventListener('visibilitychange', onVisibility);
 
-		// iPhone non lo consente alle pagine: lì il pulsante non c'è.
-		canFullscreen = document.fullscreenEnabled === true;
+		// Uscita decisa dal browser (Esc, gesto di sistema): la pagina la segue.
 		const onFullscreen = (): void => {
-			isFullscreen = document.fullscreenElement !== null;
+			if (!document.fullscreenElement) isFullscreen = false;
 		};
 		document.addEventListener('fullscreenchange', onFullscreen);
 
@@ -106,8 +129,13 @@
 	<title>Camera · G2</title>
 </svelte:head>
 
-<div class="camera-page" class:fullscreen={isFullscreen}>
-	<section class="camera-view" aria-label="Camera">
+<div class="camera-page" class:fullscreen={isFullscreen} class:controls-hidden={controlsHidden}>
+	<section
+		class="camera-view"
+		aria-label="Camera"
+		onpointerdown={wakeControls}
+		onpointermove={wakeControls}
+	>
 		{#if $cameraSettings === null}
 			<div class="camera-state"><LoaderCircle class="spin" /></div>
 		{:else if !enabled}
@@ -137,73 +165,49 @@
 				</div>
 			</div>
 		{/if}
-	</section>
 
-	{#if showControls}
-		<!-- Stessa card e stessi pulsanti dei comandi di stampa in dashboard. -->
-		<section class="camera-controls" aria-label="Camera controls">
+		{#if showControls}
+			<div class="overlay top-left"><CameraPrintBadge /></div>
+
 			<button
 				type="button"
-				class="square-btn"
-				aria-label="Zoom out"
+				class="overlay top-right fullscreen-btn"
+				aria-label={isFullscreen ? 'Exit full screen' : 'Full screen'}
 				use:tooltip
-				disabled={zoom <= 1}
-				onclick={zoomPan.zoomOut}
+				onclick={toggleFullscreen}
 			>
-				<Minus size={28} strokeWidth={3} />
+				{#if isFullscreen}
+					<X size={24} strokeWidth={3} />
+				{:else}
+					<Maximize size={22} strokeWidth={3} />
+				{/if}
 			</button>
-			<button
-				type="button"
-				class="square-btn zoom-level"
-				aria-label="Reset zoom"
-				use:tooltip
-				disabled={zoom <= 1}
-				onclick={zoomPan.reset}
-			>
-				{zoomLabel}
-			</button>
-			<button
-				type="button"
-				class="square-btn"
-				aria-label="Zoom in"
-				use:tooltip
-				disabled={zoom >= 4}
-				onclick={zoomPan.zoomIn}
-			>
-				<Plus size={28} strokeWidth={3} />
-			</button>
-			<button
-				type="button"
-				class="round-btn"
-				aria-label="Light"
-				use:tooltip
-				onclick={() => (lightPopupOpen = true)}
-			>
-				<svg viewBox="0 0 36 36" class="circular-progress">
-					<circle class="circle-bg" cx="18" cy="18" r="16" />
-					<circle class="circle" cx="18" cy="18" r="16" stroke-dasharray={lightDash} />
-				</svg>
-				<svg viewBox="0 0 24 24" class="round-icon" aria-hidden="true"
-					><path d={lightValue > 0 ? mdiLightbulb : mdiLightbulbOff} fill="#d72e28" /></svg
-				>
-			</button>
-			{#if canFullscreen}
+
+			<div class="overlay camera-bar" role="toolbar" aria-label="Camera controls">
+				<ZoomStepper
+					value={zoom}
+					onZoomIn={zoomPan.zoomIn}
+					onZoomOut={zoomPan.zoomOut}
+					onReset={zoomPan.reset}
+				/>
 				<button
 					type="button"
-					class="square-btn"
-					aria-label={isFullscreen ? 'Exit full screen' : 'Full screen'}
+					class="round-btn"
+					aria-label="Light"
 					use:tooltip
-					onclick={toggleFullscreen}
+					onclick={() => (lightPopupOpen = true)}
 				>
-					{#if isFullscreen}
-						<Minimize size={26} strokeWidth={3} />
-					{:else}
-						<Maximize size={26} strokeWidth={3} />
-					{/if}
+					<svg viewBox="0 0 36 36" class="circular-progress">
+						<circle class="circle-bg" cx="18" cy="18" r="16" />
+						<circle class="circle" cx="18" cy="18" r="16" stroke-dasharray={lightDash} />
+					</svg>
+					<svg viewBox="0 0 24 24" class="round-icon" aria-hidden="true"
+						><path d={lightValue > 0 ? mdiLightbulb : mdiLightbulbOff} fill="#d72e28" /></svg
+					>
 				</button>
-			{/if}
-		</section>
-	{/if}
+			</div>
+		{/if}
+	</section>
 </div>
 
 <QuickActionSliderPopup
@@ -219,9 +223,6 @@
 
 <style>
 	.camera-page {
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
 		width: 100%;
 		height: 100%;
 		padding: 16px 16px var(--dock-clearance);
@@ -232,15 +233,23 @@
 	.camera-page.fullscreen {
 		position: fixed;
 		inset: 0;
+		/* Nel simulatore il nastro della demo resta in cima: la pagina parte da sotto. */
+		top: var(--demo-header-height, 0px);
+		width: auto;
+		height: auto;
 		z-index: 2000;
-		padding: 16px 16px calc(16px + var(--safe-bottom));
-		background: var(--color-background);
+		padding: 0;
+		background: var(--color-black);
+	}
+
+	.camera-page.fullscreen .camera-view {
+		border-radius: 0;
+		box-shadow: none;
 	}
 
 	.camera-view {
 		position: relative;
-		flex: 1;
-		min-height: 0;
+		height: 100%;
 		border-radius: 19.2px;
 		box-shadow: var(--shadow-panel);
 		overflow: hidden;
@@ -268,52 +277,65 @@
 		pointer-events: none;
 	}
 
-	/* --- comandi: card e pulsanti di DashboardControlPanel -------------------- */
+	/* --- comandi sopra il video: bianchi pieni, come le card ----------------- */
 
-	.camera-controls {
-		flex-shrink: 0;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 1.25rem;
-		padding: 16px 20px;
-		box-sizing: border-box;
-		background: var(--color-white);
-		border-radius: 19.2px;
-		box-shadow: var(--shadow-panel);
+	.overlay {
+		position: absolute;
+		z-index: 1;
+		transition: opacity 0.25s ease;
 	}
 
-	.square-btn {
-		flex-shrink: 0;
-		width: var(--square, 56px);
-		height: var(--square, 56px);
-		border-radius: 12px;
-		border: 3px solid var(--color-red);
-		background: transparent;
-		color: var(--color-red);
-		font: inherit;
-		cursor: pointer;
+	.top-left {
+		top: 12px;
+		left: 12px;
+	}
+
+	.top-right {
+		top: 12px;
+		right: 12px;
+	}
+
+	.fullscreen-btn {
 		display: flex;
 		align-items: center;
 		justify-content: center;
+		width: 44px;
+		height: 44px;
 		padding: 0;
+		border: none;
+		border-radius: 12px;
+		background: var(--color-white);
+		box-shadow: var(--shadow-panel);
+		color: var(--color-red);
+		cursor: pointer;
 		-webkit-tap-highlight-color: transparent;
 	}
 
-	.square-btn:hover:not(:disabled) {
-		background: var(--color-danger-bg);
+	.camera-bar {
+		right: 12px;
+		bottom: 12px;
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		padding: 8px 10px;
+		border-radius: 19.2px;
+		background: var(--color-white);
+		box-shadow: var(--shadow-panel);
 	}
 
-	.square-btn:disabled {
-		cursor: default;
-		opacity: 0.5;
+	/* A schermo intero il bordo dello schermo può essere tacca o barra di sistema. */
+	.camera-page.fullscreen .top-left,
+	.camera-page.fullscreen .top-right {
+		top: calc(12px + env(safe-area-inset-top, 0px));
 	}
 
-	.zoom-level {
-		width: calc(var(--square, 56px) * 1.2);
-		font-size: 1rem;
-		font-weight: 700;
-		font-variant-numeric: tabular-nums;
+	.camera-page.fullscreen .camera-bar {
+		bottom: calc(12px + var(--safe-bottom));
+	}
+
+	.camera-page.controls-hidden .overlay {
+		opacity: 0;
+		pointer-events: none;
 	}
 
 	.round-btn {
@@ -360,13 +382,12 @@
 		margin: -12px 0 0 -12px;
 	}
 
-	/* Sul telefono cinque pulsanti con 1.25rem di spazio non ci stanno. */
+	/* Sul telefono la barra sta al centro, a portata di pollice. */
 	@media (max-width: 767.98px) {
-		.camera-controls {
-			/* Come nel dock: pulsanti in proporzione alla larghezza, pieni sui telefoni larghi. */
-			--square: clamp(44px, 13vw, 56px);
-			gap: clamp(6px, 2.5vw, 1.25rem);
-			padding: 16px 12px;
+		.camera-bar {
+			right: auto;
+			left: 50%;
+			translate: -50% 0;
 		}
 	}
 

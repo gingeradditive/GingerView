@@ -23,13 +23,23 @@ cose già note o si scambi un segnaposto per un bug.
   `/webcam/?action=stream` sulla stessa origine, aperto solo mentre la pagina è a schermo e la
   scheda del browser è in primo piano. Se la telecamera è accesa ma non risponde (scollegata,
   Crowsnest fermo, proxy `/webcam/` assente) la pagina mostra "Camera not available." con
-  **Retry**. Sotto il video, in una card bianca come quella dei comandi di stampa in dashboard
-  (pulsanti bordati di rosso, luce con l'anello), i comandi: **zoom digitale** fino a 4× (pulsanti
-  - / −, pizzico, rotella, doppio tocco; da ingrandita si trascina, e non si salva), **luce**
-    (lo stesso `LED_CAMERA` della dashboard) e **schermo intero**, che su iPhone non compare
-    perché Safari non lo consente. Zoom e spostamento sono l'azione
-    [zoom-pan.ts](../src/lib/actions/zoom-pan.ts). Le macchine installate prima devono rilanciare `install.sh` per avere il proxy:
-    vedi [06 — Deploy](06-deploy.md).
+  **Retry**. I comandi stanno sopra il video, bianchi pieni:
+  - in basso a destra (al centro sul telefono) una barra con lo **zoom digitale** fino a 4×, in
+    un pezzo solo ([ZoomStepper.svelte](../src/lib/components/ZoomStepper.svelte): meno, livello
+    che riporta all'intera, più; anche pizzico, rotella e doppio tocco; da ingrandita si
+    trascina, e non si salva) e la **luce** (lo stesso `LED_CAMERA` e lo stesso tasto della
+    dashboard);
+  - in alto a destra lo **schermo intero**: la pagina copre il dock, quindi funziona anche su
+    iPhone; dove il browser lo consente sparisce anche la sua barra. A schermo intero i comandi
+    svaniscono dopo 3 secondi e tornano al primo tocco;
+  - in alto a sinistra, solo durante una stampa, l'**etichetta di stato**
+    ([CameraPrintBadge.svelte](../src/lib/components/CameraPrintBadge.svelte)): percentuale e
+    tempo rimanente, con lo stesso conto della dashboard, a cui porta toccandola.
+
+  Zoom e spostamento sono l'azione [zoom-pan.ts](../src/lib/actions/zoom-pan.ts). Le macchine
+  installate prima devono rilanciare `install.sh` per avere il proxy: vedi
+  [06 — Deploy](06-deploy.md).
+
 - Browser file: navigazione cartelle, thumbnail, metadati, upload, crea cartella, rinomina,
   sposta, elimina.
 - Impostazioni rete: stato unificato Wi-Fi/Ethernet, elenco reti e nuova scansione,

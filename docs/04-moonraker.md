@@ -40,7 +40,7 @@ Oggetti sottoscritti per componente:
 | `DashboardFlowPanel`         | `gcode_move`, `motion_report`, `print_stats`                                                                                                                         |
 | `DashboardZHeightPanel`      | `toolhead=position,axis_maximum`, `gcode_move=gcode_position`, `print_stats=state`                                                                                   |
 | `DashboardQuickActionsPanel` | `fan`, `led LED_CAMERA`                                                                                                                                              |
-| `/camera`                    | `led LED_CAMERA`                                                                                                                                                     |
+| `/camera`                    | `led LED_CAMERA`; `print_stats`, `virtual_sdcard` (etichetta di stato, `CameraPrintBadge`)                                                                           |
 | `ToolheadPosition`           | `toolhead=position,homed_axes,axis_minimum,axis_maximum`, `gcode_move=gcode_position`, `stepper_enable=steppers`, `motion_report=live_position`, `print_stats=state` |
 
 **La testina a schermo segue la posizione reale.** `toolhead.position` è la posizione _comandata_:
