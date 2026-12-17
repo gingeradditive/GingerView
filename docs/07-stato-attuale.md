@@ -18,7 +18,7 @@ cose già note o si scambi un segnaposto per un bug.
   GingerView riscrive `crowsnest.conf` e riavvia Crowsnest: vedi
   [04 — Telecamera](04-moonraker.md#telecamera).
 - Pagina **Camera** (`/camera`, [+page.svelte](../src/routes/camera/+page.svelte)), con la sua
-  voce nel dock tra Files e Settings, **solo se la telecamera è accesa**: senza, il dock è
+  voce nel dock subito dopo Dashboard, **solo se la telecamera è accesa**: senza, il dock è
   quello di sempre. Mostra a tutta pagina lo stream MJPEG di Crowsnest, preso da
   `/webcam/?action=stream` sulla stessa origine, aperto solo mentre la pagina è a schermo e la
   scheda del browser è in primo piano. Se la telecamera è accesa ma non risponde (scollegata,

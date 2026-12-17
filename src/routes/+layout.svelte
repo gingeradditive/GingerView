@@ -71,6 +71,20 @@
 		</svg>
 	</a>
 
+	{#if hasCamera}
+		<a
+			href={resolve('/camera')}
+			class:active={$page.url.pathname.startsWith('/camera')}
+			aria-label="Camera"
+			use:tooltip
+			title="Camera"
+		>
+			<svg viewBox="0 0 24 24" aria-hidden="true">
+				<path d={mdiVideo} />
+			</svg>
+		</a>
+	{/if}
+
 	<a
 		href={resolve('/movement')}
 		class:active={$page.url.pathname.startsWith('/movement')}
@@ -94,20 +108,6 @@
 			<path d={mdiFileMultiple} />
 		</svg>
 	</a>
-
-	{#if hasCamera}
-		<a
-			href={resolve('/camera')}
-			class:active={$page.url.pathname.startsWith('/camera')}
-			aria-label="Camera"
-			use:tooltip
-			title="Camera"
-		>
-			<svg viewBox="0 0 24 24" aria-hidden="true">
-				<path d={mdiVideo} />
-			</svg>
-		</a>
-	{/if}
 
 	<a
 		href={resolve('/settings')}
