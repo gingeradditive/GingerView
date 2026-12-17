@@ -2,6 +2,8 @@ import { handleRequest } from './http';
 import { nativeFetch, NativeWebSocket } from './native';
 import { startSimulation } from './printer';
 import { DemoWebSocket } from './socket';
+import { demoWebcamImage } from './webcam';
+import { setWebcamStreamOverride } from '$lib/services/webcam';
 
 /**
  * Accende la demo: da qui in poi `fetch` e `WebSocket` verso la stampante
@@ -35,6 +37,9 @@ export function installDemo(): void {
 	Object.assign(DemoOrNativeWebSocket, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 });
 	DemoOrNativeWebSocket.prototype = NativeWebSocket.prototype;
 	globalThis.WebSocket = DemoOrNativeWebSocket;
+
+	// Un `<img>` non passa da `fetch`: la telecamera si sostituisce alla fonte.
+	setWebcamStreamOverride(demoWebcamImage);
 
 	startSimulation();
 	console.info('[demo] Virtual G2 is on. No real printer is connected.');

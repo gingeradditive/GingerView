@@ -18,6 +18,7 @@
 #   --port N               Port to serve GingerView on (default: 80)
 #   --moonraker-host HOST  Moonraker address (default: 127.0.0.1)
 #   --moonraker-port N     Moonraker port (default: 7125)
+#   --webcam-port N        Crowsnest stream port proxied at /webcam/ (default: 8080)
 #   --printer-data PATH    printer_data dir (default: ~USER/printer_data)
 #   --purge-mainsail       Also delete Mainsail files and its update_manager entry
 #   --skip-packages        Do not apt-get install nginx
@@ -32,6 +33,7 @@ GINGERVIEW_USER="${GINGERVIEW_USER:-}"
 NGINX_PORT="${NGINX_PORT:-80}"
 MOONRAKER_HOST="${MOONRAKER_HOST:-127.0.0.1}"
 MOONRAKER_PORT="${MOONRAKER_PORT:-7125}"
+WEBCAM_PORT="${WEBCAM_PORT:-8080}"
 PRINTER_DATA="${PRINTER_DATA:-}"
 PURGE_MAINSAIL=0
 SKIP_PACKAGES=0
@@ -72,6 +74,7 @@ while [ $# -gt 0 ]; do
 		--port)             NGINX_PORT="${2:?--port needs a number}"; shift 2 ;;
 		--moonraker-host)   MOONRAKER_HOST="${2:?--moonraker-host needs a host}"; shift 2 ;;
 		--moonraker-port)   MOONRAKER_PORT="${2:?--moonraker-port needs a number}"; shift 2 ;;
+		--webcam-port)      WEBCAM_PORT="${2:?--webcam-port needs a number}"; shift 2 ;;
 		--printer-data)     PRINTER_DATA="${2:?--printer-data needs a path}"; shift 2 ;;
 		--purge-mainsail)   PURGE_MAINSAIL=1; shift ;;
 		--skip-packages)    SKIP_PACKAGES=1; shift ;;
@@ -82,7 +85,7 @@ while [ $# -gt 0 ]; do
 	esac
 done
 
-for n in NGINX_PORT MOONRAKER_PORT; do
+for n in NGINX_PORT MOONRAKER_PORT WEBCAM_PORT; do
 	[[ "${!n}" =~ ^[0-9]+$ ]] && [ "${!n}" -ge 1 ] && [ "${!n}" -le 65535 ] \
 		|| fail "$n must be a port number between 1 and 65535, got '${!n}'"
 done
@@ -148,6 +151,19 @@ ${listen}
         proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
         proxy_set_header X-Scheme \$scheme;
         proxy_read_timeout 86400;
+    }
+
+    # --- Webcam (Crowsnest) -------------------------------------------------
+    # The MJPEG stream never ends: buffering it would hold frames back, and
+    # logging it would write one line per viewer that says nothing. With no
+    # camera running nginx answers 502, which the interface shows as
+    # "Camera not available".
+    location /webcam/ {
+        postpone_output 0;
+        proxy_buffering off;
+        proxy_ignore_headers X-Accel-Buffering;
+        access_log off;
+        proxy_pass http://127.0.0.1:${WEBCAM_PORT}/;
     }
 
     # --- Other G2 services -------------------------------------------------
@@ -245,6 +261,7 @@ info "web root:     $BUILD_DIR"
 info "user:         $GINGERVIEW_USER"
 info "listen:       :$NGINX_PORT"
 info "moonraker:    $MOONRAKER_HOST:$MOONRAKER_PORT"
+info "webcam:       127.0.0.1:$WEBCAM_PORT"
 info "locations:    $LOCATIONS_DIR/*.conf"
 
 # --------------------------------------------------------------------------

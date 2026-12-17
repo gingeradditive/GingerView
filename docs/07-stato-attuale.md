@@ -11,6 +11,14 @@ cose già note o si scambi un segnaposto per un bug.
 - Dashboard, in sola lettura: temperature, flusso, altezza Z, pellet, info job, avanzamento, ETA.
 - Controlli di stampa: pausa, resume, cancel.
 - Ventola e luce (`LED_CAMERA`) con popup a slider.
+- Telecamera: card **Camera** in fondo al carosello della dashboard
+  ([DashboardCameraPanel.svelte](../src/lib/components/DashboardCameraPanel.svelte)) con lo
+  stream MJPEG di Crowsnest, preso da `/webcam/?action=stream` sulla stessa origine. Lo stream
+  resta aperto solo mentre la card è a schermo e la scheda del browser è in primo piano; un
+  tocco lo apre in una finestra grande. Se la camera non risponde (Crowsnest fermo, camera
+  scollegata, proxy `/webcam/` assente) la card mostra "Camera not available." con **Retry**.
+  Le macchine installate prima di questa card devono rilanciare `install.sh` per avere il
+  proxy: vedi [06 — Deploy](06-deploy.md).
 - Browser file: navigazione cartelle, thumbnail, metadati, upload, crea cartella, rinomina,
   sposta, elimina.
 - Impostazioni rete: stato unificato Wi-Fi/Ethernet, elenco reti e nuova scansione,
@@ -92,12 +100,6 @@ cose già note o si scambi un segnaposto per un bug.
   [04 — Statistics](04-moonraker.md#statistics).
 
 ## Segnaposto
-
-### Webcam assente
-
-Le macchine hanno una camera e G2-OS include già **Crowsnest**, quindi lo stream esiste lato
-macchina. GingerView non lo mostra da nessuna parte e `install.sh` non configura il proxy
-`/webcam/`. Dove inserirla nell'interfaccia è ancora da decidere (Q11).
 
 ### La pagina Movement non muove ancora del tutto
 

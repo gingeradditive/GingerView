@@ -68,7 +68,7 @@ mkdir -p /etc/nginx/g2-locations.d
 printf 'location ^~ /service/ {\n    proxy_pass http://127.0.0.1:8000;\n}\n' \
 	> /etc/nginx/g2-locations.d/g2-service.conf
 
-# Fake Moonraker (7125) and G2-Service (8000), each echoing the path it got and
+# Fake Moonraker (7125), G2-Service (8000) and Crowsnest (8080), each echoing the path it got and
 # the client address nginx forwarded.
 python3 - <<'PY' &
 import http.server, socketserver, threading
@@ -84,7 +84,7 @@ def make(tag):
             self.end_headers(); self.wfile.write(body)
         def log_message(self, *a): pass
     return H
-for port, tag in ((7125, "MOONRAKER"), (8000, "G2SERVICE")):
+for port, tag in ((7125, "MOONRAKER"), (8000, "G2SERVICE"), (8080, "WEBCAM")):
     srv = socketserver.TCPServer(("127.0.0.1", port), make(tag))
     srv.allow_reuse_address = True
     threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -106,6 +106,7 @@ check "moonraker /printer"    "MOONRAKER:/printer/info" "$(curl -sS http://127.0
 check "query string kept"     "MOONRAKER:/printer/objects/query?print_stats" "$(curl -sS 'http://127.0.0.1/printer/objects/query?print_stats')"
 check "octoprint /api"        "MOONRAKER:/api/version"  "$(curl -sS http://127.0.0.1/api/version)"
 check "g2-service /service"   "G2SERVICE:/service/health" "$(curl -sS http://127.0.0.1/service/health)"
+check "webcam /webcam"       "WEBCAM:/?action=stream"  "$(curl -sS 'http://127.0.0.1/webcam/?action=stream')"
 check "moonraker /machine"    "MOONRAKER:/machine/system_info" "$(curl -sS http://127.0.0.1/machine/system_info)"
 check "websocket proxied"     "MOONRAKER:/websocket"    "$(curl -sS http://127.0.0.1/websocket)"
 check "index not cached"      "no-store"                "$(curl -sSI http://127.0.0.1/ | tr -d '\r')"

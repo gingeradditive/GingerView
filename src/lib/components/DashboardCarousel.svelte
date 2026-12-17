@@ -10,10 +10,11 @@
 	import DashboardZHeightPanel from '$lib/components/DashboardZHeightPanel.svelte';
 	import DashboardPelletPanel from '$lib/components/DashboardPelletPanel.svelte';
 	import DashboardSpeedPanel from '$lib/components/DashboardSpeedPanel.svelte';
+	import DashboardCameraPanel from '$lib/components/DashboardCameraPanel.svelte';
 
-	const pageCount = 5;
+	const pageCount = 6;
 
-	// Stessa condizione dell'ultima media query in fondo al file: i cinque pannelli
+	// Stessa condizione dell'ultima media query in fondo al file: i sei pannelli
 	// sono tutti a schermo e non c'è niente da far scorrere.
 	const allVisibleQuery = '(min-width: 1200px) and (min-height: 600px)';
 	// Da qui in su si vedono tre card: allineate a sinistra come prima, senza le vicine ai lati.
@@ -33,6 +34,9 @@
 		// Su telefono la card sta al centro e le vicine spuntano ai lati: si vede che si scorre.
 		align: 'center',
 		startIndex: 2,
+		// Una slide che tocca soltanto il bordo (la prima fuori schermo, su tablet) non è in
+		// vista: senza soglia risultava visibile e la telecamera apriva lo stream per nessuno.
+		inViewThreshold: 0.01,
 		// Con tutto a schermo il carosello si spegne: niente trascinamento a vuoto.
 		breakpoints: {
 			[tabletQuery]: { align: 'start' },
@@ -58,7 +62,7 @@
 	const updateVisibleCount = (): void => {
 		// Stesse condizioni delle media query in fondo al file: l'altezza serve a tenere il
 		// telefono in orizzontale sul layout a una slide (vedi i breakpoint in app.css).
-		if (window.matchMedia(allVisibleQuery).matches) visibleCount = 5;
+		if (window.matchMedia(allVisibleQuery).matches) visibleCount = pageCount;
 		else if (window.matchMedia('(min-width: 768px) and (min-height: 600px)').matches)
 			visibleCount = 3;
 		else visibleCount = 1;
@@ -101,6 +105,9 @@
 			</div>
 			<div class="embla__slide">
 				<DashboardTemperaturePanel visible={isInView(4)} />
+			</div>
+			<div class="embla__slide">
+				<DashboardCameraPanel visible={isInView(5)} />
 			</div>
 		</div>
 	</div>
@@ -204,7 +211,7 @@
 
 	@media (min-width: 1200px) and (min-height: 600px) {
 		.embla__slide {
-			flex: 0 0 20%;
+			flex: 0 0 calc(100% / 6);
 		}
 	}
 

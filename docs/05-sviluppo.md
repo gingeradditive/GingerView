@@ -25,7 +25,7 @@ espone il dev server sulla rete locale, comodo per aprirlo dal telefono. Vedi
 
 Il server di sviluppo Vite parte su `http://localhost:5173` e, con `GINGERVIEW_PRINTER`
 impostato, **fa da nginx**: inoltra `/printer`, `/server`, `/machine`, `/access`, `/api`,
-`/service` e `/websocket` alla porta 80 della stampante, riscrivendo l'`Origin` (Moonraker
+`/service`, `/webcam` e `/websocket` alla porta 80 della stampante, riscrivendo l'`Origin` (Moonraker
 rifiuta il websocket da `localhost`). L'app resta same-origin come in produzione: niente
 `cors_domains` da toccare sulle stampanti, e Moonraker e G2-Service passano entrambi dal
 loro nginx. Il proxy è in [vite.config.ts](../vite.config.ts) e non finisce mai nel bundle.
@@ -40,7 +40,9 @@ Per sviluppare senza toccare una stampante vera:
 
 Con `VITE_DEMO=1` il simulatore di [src/lib/demo/](../src/lib/demo/) (lo stesso della demo per
 fiera) intercetta nel browser `fetch` e `WebSocket` verso le API della stampante e risponde con
-una G2 virtuale: temperature, movimenti, file, stampe, storico, aggiornamenti, rete, USB. Lo
+una G2 virtuale: temperature, movimenti, file, stampe, storico, aggiornamenti, rete, USB. La
+telecamera è un'immagine disegnata ([src/lib/demo/webcam.ts](../src/lib/demo/webcam.ts)): un
+`<img>` non passa da `fetch`, quindi il simulatore la sostituisce alla fonte. Lo
 stato vive nel browser di chi apre la pagina. In questa modalità [vite.config.ts](../vite.config.ts)
 spegne il proxy, quindi nessuna richiesta può raggiungere `GINGERVIEW_PRINTER` anche se è
 impostata. Le pagine elencate in `hiddenRoutes` di [src/lib/demo/config.ts](../src/lib/demo/config.ts)

@@ -94,7 +94,7 @@ Tutte le pagine riservano `112px` di padding inferiore per non finire sotto la d
 
 | Rotta                           | Componente principale                         | Note                                                                                                                                                                                                            |
 | ------------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`                             | `DashboardCarousel` + `DashboardControlPanel` | 5 slide, parte dall'indice 2 (Job Info)                                                                                                                                                                         |
+| `/`                             | `DashboardCarousel` + `DashboardControlPanel` | 6 slide, parte dall'indice 2 (Job Info)                                                                                                                                                                         |
 | `/movement`                     | `MovementCarousel`                            | 2 slide: `ToolheadPosition`, `ExtrudeDialog`                                                                                                                                                                    |
 | `/filelist`                     | `PageContainer` → `PrintList`                 | Browser dei file G-code                                                                                                                                                                                         |
 | `/settings`                     | elenco di voci                                | Alcune voci sono link esterni                                                                                                                                                                                   |
@@ -120,11 +120,11 @@ servono al tecnico che si collega dal portatile. Le soglie sono queste, elencate
 | `max-width: 767.98px`                     | Telefono in verticale: il caso reale                                          |
 | `max-width: 1023.98px`                    | Due colonne affiancate non ci stanno più (config editor, dettagli di un file) |
 | `min-width: 768px` e `min-height: 600px`  | Schermo grande: 3 slide in dashboard, 2 in movimento                          |
-| `min-width: 1200px` e `min-height: 600px` | Schermo largo: 5 slide in dashboard, pallini di navigazione nascosti          |
+| `min-width: 1200px` e `min-height: 600px` | Schermo largo: 6 slide in dashboard, pallini di navigazione nascosti          |
 
 Le soglie che decidono **quante slide** mostrare chiedono anche l'altezza perché la larghezza da
 sola non distingue un telefono in orizzontale (~850×390) da un portatile: senza `min-height` un
-telefono ruotato finiva sul layout a 3 o 5 pannelli su 390px di altezza. Le soglie `max` usano
+telefono ruotato finiva sul layout a 3 o 6 pannelli su 390px di altezza. Le soglie `max` usano
 `.98px` perché con il viewport a larghezza frazionaria (zoom del browser) `767`/`768` secchi
 lascerebbero scoperta la fascia intermedia.
 
@@ -248,7 +248,7 @@ utenti non capivano dal cellulare che c'erano altre card:
   `transform` di Embla, quindi la card selezionata non cambia. Mai con "riduci movimento" né da
   tablet in su.
 
-Da tablet in su il layout resta quello di prima (tre o cinque card affiancate, allineate a
+Da tablet in su il layout resta quello di prima (tre o sei card affiancate, allineate a
 sinistra); nella dashboard a tre card la scritta compare al posto dei puntini.
 
 La query è una **funzione** e non una stringa perché non tutti i pannelli sanno da subito cosa
