@@ -1,1 +1,0 @@
-import"../chunks/DsnmJJEf.js";import"../chunks/BQBFH97S.js";import{e as t,$ as o}from"../chunks/Dz3dCk3m.js";import{h as e}from"../chunks/C_LP4SMb.js";function p(r){e("1i19ct2",a=>{t(()=>{o.title="Settings · G2"})})}export{p as component};
