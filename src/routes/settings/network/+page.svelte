@@ -393,7 +393,8 @@
 			</label>
 
 			<label class="sheet-field">
-				<span>Password</span>
+				<!-- Empty for an open network: the printer then connects without one. -->
+				<span>Password (optional)</span>
 				<input
 					type={showHiddenPassword ? 'text' : 'password'}
 					bind:value={hiddenPassword}
@@ -418,7 +419,7 @@
 			<button
 				type="button"
 				class="btn btn-primary"
-				disabled={!hiddenSSID || !hiddenPassword || connecting}
+				disabled={!hiddenSSID || connecting}
 				onclick={() => connectToNetwork(hiddenSSID, hiddenPassword)}
 			>
 				{connecting ? 'Connecting…' : 'Connect'}
