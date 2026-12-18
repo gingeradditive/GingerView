@@ -5,6 +5,7 @@ node_modules
 
 # Output
 .output
+/build-demo
 .vercel
 .netlify
 .wrangler
@@ -23,3 +24,6 @@ Thumbs.db
 # Vite
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+
+# G-code di prova locali (grossi, non vanno nel repository)
+/*.gcode
