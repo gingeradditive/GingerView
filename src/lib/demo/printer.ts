@@ -254,7 +254,9 @@ export function getStatus(): Status {
 		},
 		fan: { speed: round(fanSpeed, 3), rpm: null },
 		'led LED_CAMERA': { color_data: [led.map((value) => round(value, 3))] },
-		'output_pin _FEEDER_STATUS': { value: feeder }
+		'output_pin _FEEDER_STATUS': { value: feeder },
+		// Solo ciò che GingerView legge dalla config: la sezione per il flusso volumetrico.
+		configfile: { settings: { extruder: { filament_diameter: 1.1284 } } }
 	};
 
 	for (const [name, heater] of Object.entries(heaters)) {
@@ -273,7 +275,6 @@ export function getStatus(): Status {
 export function objectNames(): string[] {
 	return [
 		...Object.keys(getStatus()),
-		'configfile',
 		'gcode_macro START_PRINT',
 		'gcode_macro END_PRINT',
 		'gcode_macro PAUSE',
