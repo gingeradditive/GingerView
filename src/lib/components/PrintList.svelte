@@ -59,10 +59,18 @@
 	// Ricerca solo nella cartella aperta: entrando in un'altra si riparte da zero.
 	let query = $state('');
 
-	type SortKey = 'name-asc' | 'name-desc' | 'newest' | 'oldest' | 'largest' | 'longest';
+	type SortKey =
+		| 'name-asc'
+		| 'name-desc'
+		| 'newest'
+		| 'oldest'
+		| 'last-printed'
+		| 'largest'
+		| 'longest';
 	const SORT_OPTIONS: { value: SortKey; label: string }[] = [
 		{ value: 'newest', label: 'Newest first' },
 		{ value: 'oldest', label: 'Oldest first' },
+		{ value: 'last-printed', label: 'Recently printed' },
 		{ value: 'name-asc', label: 'Name A–Z' },
 		{ value: 'name-desc', label: 'Name Z–A' },
 		{ value: 'largest', label: 'Largest first' },
@@ -185,6 +193,7 @@
 						filamentWeight: metadata.filament_weight_total,
 						nozzleDiameter: metadata.nozzle_diameter,
 						lastPrintDuration: metadata.last_print_duration,
+						lastPrintStart: metadata.print_start_time,
 						printTime: metadata.print_time ?? metadata.estimated_time,
 						duration: formatEstimatedTime(metadata.estimated_time),
 						imageUrl: thumbnailUrl,
@@ -222,6 +231,7 @@
 						filamentWeight: undefined,
 						nozzleDiameter: undefined,
 						lastPrintDuration: f.last_print_duration,
+						lastPrintStart: f.print_start_time,
 						printTime: f.print_time ?? f.estimated_time,
 						duration: formatEstimatedTime(f.estimated_time),
 						imageUrl: thumbnailUrl,
@@ -351,6 +361,9 @@
 			// Per dimensione e durata le cartelle non hanno un valore che dica qualcosa: per nome.
 			case 'largest':
 				return isDirectory ? byName : byNumber((i) => i.size, true);
+			// I file mai stampati non hanno la data: in fondo, come fa byNumber coi valori mancanti.
+			case 'last-printed':
+				return isDirectory ? byName : byNumber((i) => i.lastPrintStart, true);
 			case 'longest':
 				return isDirectory ? byName : byNumber((i) => i.printTime, true);
 		}
