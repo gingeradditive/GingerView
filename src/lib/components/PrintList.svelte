@@ -8,6 +8,7 @@
 	import PromptModal from './PromptModal.svelte';
 	import type { PrintItem } from '$lib/types/print';
 	import { mdiFolderPlus, mdiUpload, mdiUsbFlashDrive } from '@mdi/js';
+	import { Search } from 'lucide-svelte';
 	import {
 		fetchDirectory,
 		getThumbnailUrl,
@@ -35,7 +36,7 @@
 	let error = $state<string | null>(null);
 	let dirPath = $state('');
 	let showCreateFolderModal = $state(false);
-	let visibleCount = PAGE_SIZE;
+	let visibleCount = $state(PAGE_SIZE);
 	let showPrintDetailsModal = $state(false);
 	let selectedPrint = $state<PrintItem | null>(null);
 	let usbMounted = $state(false);
@@ -48,7 +49,25 @@
 	// la prima chiamata lo troverebbe non ancora inizializzato (ReferenceError).
 	let loadSeq = 0;
 
+	// Ricerca solo nella cartella aperta: entrando in un'altra si riparte da zero.
+	let query = $state('');
+
+	type SortKey = 'name-asc' | 'name-desc' | 'newest' | 'oldest' | 'largest' | 'longest';
+	const SORT_OPTIONS: { value: SortKey; label: string }[] = [
+		{ value: 'newest', label: 'Newest first' },
+		{ value: 'oldest', label: 'Oldest first' },
+		{ value: 'name-asc', label: 'Name A–Z' },
+		{ value: 'name-desc', label: 'Name Z–A' },
+		{ value: 'largest', label: 'Largest first' },
+		{ value: 'longest', label: 'Longest print first' }
+	];
+	// L'ordine scelto resta su questo browser: è una preferenza di chi guarda, non della stampante.
+	const SORT_STORAGE_KEY = 'gingerview.filelist.sort';
+	let sortBy = $state<SortKey>('newest');
+	let sortLoaded = false;
+
 	const unsubscribe = currentDirPath.subscribe((value) => {
+		if (value !== dirPath) query = '';
 		dirPath = value;
 		loadDirectory();
 	});
@@ -263,14 +282,76 @@
 		}
 	}
 
-	const visiblePrints = $derived(() => allItems.slice(0, visibleCount));
-	const hasMore = $derived(() => visibleCount < allItems.length);
+	const byName = (a: PrintItem, b: PrintItem) =>
+		a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+
+	// I valori mancanti (durata non scritta dallo slicer) vanno in fondo in entrambi i versi.
+	const byNumber =
+		(pick: (item: PrintItem) => number | undefined, descending: boolean) =>
+		(a: PrintItem, b: PrintItem) => {
+			const x = pick(a);
+			const y = pick(b);
+			if (x === undefined || y === undefined) {
+				if (x === y) return byName(a, b);
+				return x === undefined ? 1 : -1;
+			}
+			return (descending ? y - x : x - y) || byName(a, b);
+		};
+
+	function comparator(key: SortKey, isDirectory: boolean) {
+		switch (key) {
+			case 'name-asc':
+				return byName;
+			case 'name-desc':
+				return (a: PrintItem, b: PrintItem) => byName(b, a);
+			case 'newest':
+				return byNumber((i) => i.modified, true);
+			case 'oldest':
+				return byNumber((i) => i.modified, false);
+			// Per dimensione e durata le cartelle non hanno un valore che dica qualcosa: per nome.
+			case 'largest':
+				return isDirectory ? byName : byNumber((i) => i.size, true);
+			case 'longest':
+				return isDirectory ? byName : byNumber((i) => i.printTime, true);
+		}
+	}
+
+	// Cartelle sempre prima dei file, ognuno dei due gruppi ordinato a sé.
+	const shownItems = $derived.by(() => {
+		const needle = query.trim().toLowerCase();
+		const matching = needle
+			? allItems.filter((item) => item.name.toLowerCase().includes(needle))
+			: allItems;
+		const dirs = matching.filter((i) => i.isDirectory).sort(comparator(sortBy, true));
+		const files = matching.filter((i) => !i.isDirectory).sort(comparator(sortBy, false));
+		return [...dirs, ...files];
+	});
+
+	const visiblePrints = $derived(() => shownItems.slice(0, visibleCount));
+	const hasMore = $derived(() => visibleCount < shownItems.length);
+
+	// Nuova ricerca o nuovo ordine: si riparte dal primo blocco.
+	$effect(() => {
+		void query;
+		void sortBy;
+		visibleCount = PAGE_SIZE;
+	});
+
+	$effect(() => {
+		const value = sortBy;
+		if (!sortLoaded) return;
+		try {
+			localStorage.setItem(SORT_STORAGE_KEY, value);
+		} catch {
+			// Navigazione privata o storage pieno: l'ordine vale solo per questa visita.
+		}
+	});
 
 	let sentinel = $state<HTMLElement | undefined>();
 
 	function loadMore() {
 		if (hasMore()) {
-			visibleCount = Math.min(visibleCount + PAGE_SIZE, allItems.length);
+			visibleCount = Math.min(visibleCount + PAGE_SIZE, shownItems.length);
 		}
 	}
 
@@ -364,6 +445,14 @@
 	}
 
 	onMount(() => {
+		try {
+			const saved = localStorage.getItem(SORT_STORAGE_KEY);
+			if (SORT_OPTIONS.some((o) => o.value === saved)) sortBy = saved as SortKey;
+		} catch {
+			// Storage non disponibile: resta l'ordine predefinito.
+		}
+		sortLoaded = true;
+
 		pollUsb();
 		usbPollTimer = setInterval(pollUsb, USB_POLL_MS);
 
@@ -470,6 +559,30 @@
 			{/if}
 		</div>
 	{:else}
+		<div class="list-tools">
+			<label class="search">
+				<Search aria-hidden="true" />
+				<input
+					type="search"
+					placeholder="Search files"
+					bind:value={query}
+					spellcheck="false"
+					autocapitalize="off"
+					autocomplete="off"
+					aria-label="Search files"
+				/>
+			</label>
+			<select class="sort" bind:value={sortBy} aria-label="Sort by">
+				{#each SORT_OPTIONS as option (option.value)}
+					<option value={option.value}>{option.label}</option>
+				{/each}
+			</select>
+		</div>
+
+		{#if shownItems.length === 0}
+			<div class="status-message">No files match your search.</div>
+		{/if}
+
 		<div class="grid">
 			{#each visiblePrints() as item (item.id)}
 				<div
@@ -593,6 +706,77 @@
 		height: 20px;
 		fill: var(--color-red);
 		flex-shrink: 0;
+	}
+
+	/* Ricerca e ordine: stessa forma del campo di ricerca delle macro, su fondo bianco come le card. */
+	.list-tools {
+		display: flex;
+		gap: 12px;
+		margin-top: -12px;
+	}
+
+	.search {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 0 14px;
+		border: 1px solid var(--color-border-light);
+		border-radius: 14px;
+		background: var(--color-white);
+		color: var(--color-text-muted);
+	}
+
+	.search :global(svg) {
+		width: 20px;
+		height: 20px;
+		flex-shrink: 0;
+	}
+
+	.search input {
+		flex: 1;
+		min-width: 0;
+		height: 44px;
+		border: none;
+		background: transparent;
+		font-size: 1rem;
+		font-family: inherit;
+		color: var(--color-black);
+	}
+
+	.search input:focus {
+		outline: none;
+	}
+
+	.search:focus-within,
+	.sort:focus-visible {
+		border-color: var(--color-red);
+		outline: none;
+	}
+
+	.sort {
+		flex: 0 0 auto;
+		height: 46px;
+		padding: 0 14px;
+		border: 1px solid var(--color-border-light);
+		border-radius: 14px;
+		background: var(--color-white);
+		font-size: 1rem;
+		font-family: inherit;
+		color: var(--color-black);
+		cursor: pointer;
+	}
+
+	/* Telefono: la ricerca a tutta larghezza, l'ordine sotto. */
+	@media (max-width: 767.98px) {
+		.list-tools {
+			flex-direction: column;
+		}
+
+		.sort {
+			width: 100%;
+		}
 	}
 
 	.page-header {
