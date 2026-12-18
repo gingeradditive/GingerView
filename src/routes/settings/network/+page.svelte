@@ -68,6 +68,9 @@
 	/** Kept so that an open network, which skips the dialog, still says what it is doing. */
 	let connectingSsid = $state('');
 	let dialogError = $state('');
+	// Which field the error is about, so only that one turns red: a timeout is
+	// nobody's typo, and a hidden network that is not found is a wrong name.
+	let dialogErrorField = $state<'ssid' | 'password' | null>(null);
 
 	let showHiddenDialog = $state(false);
 	let hiddenSSID = $state('');
@@ -192,6 +195,7 @@
 		networkPassword = '';
 		showPassword = false;
 		dialogError = '';
+		dialogErrorField = null;
 		if (network.secured) {
 			showPasswordDialog = true;
 		} else {
@@ -204,6 +208,7 @@
 		hiddenPassword = '';
 		showHiddenPassword = false;
 		dialogError = '';
+		dialogErrorField = null;
 		showHiddenDialog = true;
 	}
 
@@ -217,6 +222,17 @@
 	}
 
 	/**
+	 * A hidden network never shows up in a scan, so "scan again" is no help
+	 * there: what failed is the name typed by hand, or a password left empty.
+	 */
+	function describeHiddenFailure(code: string, password: string, err: unknown): string {
+		if (code === 'WIFI_NETWORK_NOT_FOUND')
+			return "Can't find a network with that name. Check the spelling, capitals included.";
+		if (code === 'WIFI_AUTH_FAILED' && !password) return 'This network needs a password.';
+		return describe(err, 'Failed to connect to the network.');
+	}
+
+	/**
 	 * Connecting is a job, not a request that answers when it is done: the
 	 * printer's address changes on the way, so the reply to the request that
 	 * started it would have nowhere to arrive. `connectToWifi()` follows the job
@@ -227,17 +243,28 @@
 			connecting = true;
 			connectingSsid = ssid;
 			dialogError = '';
+			dialogErrorField = null;
 			error = '';
 			await connectToWifi({ ssid, password: password || null });
 			closeDialogs();
 			await updateNetworkStatus();
 			await loadNetworks();
 		} catch (err) {
-			const message = describe(err, 'Failed to connect to the network.');
+			const code = err instanceof ServiceError ? err.code : '';
+			const message = showHiddenDialog
+				? describeHiddenFailure(code, password, err)
+				: describe(err, 'Failed to connect to the network.');
 			// An open network connects straight from the list, with no dialog to
 			// put the message in.
-			if (showPasswordDialog || showHiddenDialog) dialogError = message;
-			else error = message;
+			if (showPasswordDialog || showHiddenDialog) {
+				dialogError = message;
+				dialogErrorField =
+					code === 'WIFI_AUTH_FAILED'
+						? 'password'
+						: code === 'WIFI_NETWORK_NOT_FOUND' && showHiddenDialog
+							? 'ssid'
+							: null;
+			} else error = message;
 		} finally {
 			connecting = false;
 			connectingSsid = '';
@@ -340,7 +367,7 @@
 				bind:value={networkPassword}
 				autocomplete="off"
 				autofocus
-				aria-invalid={!!dialogError}
+				aria-invalid={dialogErrorField === 'password'}
 				onkeydown={(e) =>
 					e.key === 'Enter' &&
 					networkPassword &&
@@ -389,7 +416,13 @@
 			<label class="sheet-field">
 				<span>Network name (SSID)</span>
 				<!-- svelte-ignore a11y_autofocus -->
-				<input type="text" bind:value={hiddenSSID} autocomplete="off" autofocus />
+				<input
+					type="text"
+					bind:value={hiddenSSID}
+					autocomplete="off"
+					autofocus
+					aria-invalid={dialogErrorField === 'ssid'}
+				/>
 			</label>
 
 			<label class="sheet-field">
@@ -399,7 +432,7 @@
 					type={showHiddenPassword ? 'text' : 'password'}
 					bind:value={hiddenPassword}
 					autocomplete="off"
-					aria-invalid={!!dialogError}
+					aria-invalid={dialogErrorField === 'password'}
 				/>
 			</label>
 		</div>
