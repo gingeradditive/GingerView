@@ -7,7 +7,14 @@
 	import UsbImportModal from './UsbImportModal.svelte';
 	import PromptModal from './PromptModal.svelte';
 	import type { PrintItem } from '$lib/types/print';
-	import { mdiFolderPlus, mdiUpload, mdiUsbFlashDrive } from '@mdi/js';
+	import {
+		mdiCheck,
+		mdiFolderPlus,
+		mdiMagnify,
+		mdiSortVariant,
+		mdiUpload,
+		mdiUsbFlashDrive
+	} from '@mdi/js';
 	import { Search } from 'lucide-svelte';
 	import {
 		fetchDirectory,
@@ -66,8 +73,41 @@
 	let sortBy = $state<SortKey>('newest');
 	let sortLoaded = false;
 
+	// Ricerca e ordine stanno in due popup sotto i pulsanti in alto, uno aperto alla volta.
+	let openPopup = $state<'search' | 'sort' | null>(null);
+
+	function togglePopup(which: 'search' | 'sort') {
+		openPopup = openPopup === which ? null : which;
+		closeBackgroundMenu();
+	}
+
+	function chooseSort(value: SortKey) {
+		sortBy = value;
+		openPopup = null;
+	}
+
+	// Un tocco fuori dai pulsanti e dai loro popup li chiude; dentro no, sennò il popup
+	// si chiuderebbe appena si tocca il campo di ricerca.
+	function handleWindowClick(event: MouseEvent) {
+		closeBackgroundMenu();
+		if (!(event.target as Element | null)?.closest?.('.actions')) openPopup = null;
+	}
+
+	function handleWindowKeydown(event: KeyboardEvent) {
+		if (event.key !== 'Escape') return;
+		closeBackgroundMenu();
+		openPopup = null;
+	}
+
+	function focusOnMount(node: HTMLInputElement) {
+		node.focus();
+	}
+
 	const unsubscribe = currentDirPath.subscribe((value) => {
-		if (value !== dirPath) query = '';
+		if (value !== dirPath) {
+			query = '';
+			openPopup = null;
+		}
 		dirPath = value;
 		loadDirectory();
 	});
@@ -412,7 +452,7 @@
 	function handleBackgroundContextMenu(event: MouseEvent) {
 		if (event.defaultPrevented) return; // una card ha già aperto il suo menu
 		const target = event.target as HTMLElement | null;
-		if (target?.closest('button, a, input, textarea, select, [role="menu"]')) return;
+		if (target?.closest('button, a, input, textarea, select, [role="menu"], .popover')) return;
 		event.preventDefault();
 		// Sui monitor grandi la pagina è zoomata (app.css), come in PrintCard.
 		const zoom =
@@ -476,8 +516,8 @@
 </script>
 
 <svelte:window
-	onclick={closeBackgroundMenu}
-	onkeydown={(e) => e.key === 'Escape' && closeBackgroundMenu()}
+	onclick={handleWindowClick}
+	onkeydown={handleWindowKeydown}
 	onscroll={closeBackgroundMenu}
 />
 
@@ -485,6 +525,31 @@
 	<div class="page-header">
 		<CurrentDirectory />
 		<div class="actions">
+			{#if allItems.length > 0 || query}
+				<button
+					class="action-button"
+					class:filtering={query.trim() !== ''}
+					onclick={() => togglePopup('search')}
+					aria-label="Search files"
+					aria-expanded={openPopup === 'search'}
+					use:tooltip
+				>
+					<svg viewBox="0 0 24 24" width="40" height="40"
+						><path d={mdiMagnify} fill="#D72E28" /></svg
+					>
+				</button>
+				<button
+					class="action-button"
+					onclick={() => togglePopup('sort')}
+					aria-label="Sort by"
+					aria-expanded={openPopup === 'sort'}
+					use:tooltip
+				>
+					<svg viewBox="0 0 24 24" width="40" height="40"
+						><path d={mdiSortVariant} fill="#D72E28" /></svg
+					>
+				</button>
+			{/if}
 			{#if usbMounted}
 				<button
 					class="action-button usb-button"
@@ -518,6 +583,41 @@
 			>
 				<svg viewBox="0 0 24 24" width="40" height="40"><path d={mdiUpload} fill="#D72E28" /></svg>
 			</button>
+
+			{#if openPopup === 'search'}
+				<div class="popover" role="dialog" aria-label="Search files">
+					<label class="search">
+						<Search aria-hidden="true" />
+						<input
+							type="search"
+							placeholder="Search files"
+							bind:value={query}
+							use:focusOnMount
+							onkeydown={(e) => e.key === 'Enter' && (openPopup = null)}
+							spellcheck="false"
+							autocapitalize="off"
+							autocomplete="off"
+							aria-label="Search files"
+						/>
+					</label>
+				</div>
+			{:else if openPopup === 'sort'}
+				<div class="popover popover-menu" role="menu" aria-label="Sort by">
+					{#each SORT_OPTIONS as option (option.value)}
+						<button
+							class="context-menu-item"
+							role="menuitemradio"
+							aria-checked={sortBy === option.value}
+							onclick={() => chooseSort(option.value)}
+						>
+							<svg viewBox="0 0 24 24" aria-hidden="true" class:hidden={sortBy !== option.value}
+								><path d={mdiCheck} /></svg
+							>
+							{option.label}
+						</button>
+					{/each}
+				</div>
+			{/if}
 		</div>
 		<input
 			type="file"
@@ -559,26 +659,6 @@
 			{/if}
 		</div>
 	{:else}
-		<div class="list-tools">
-			<label class="search">
-				<Search aria-hidden="true" />
-				<input
-					type="search"
-					placeholder="Search files"
-					bind:value={query}
-					spellcheck="false"
-					autocapitalize="off"
-					autocomplete="off"
-					aria-label="Search files"
-				/>
-			</label>
-			<select class="sort" bind:value={sortBy} aria-label="Sort by">
-				{#each SORT_OPTIONS as option (option.value)}
-					<option value={option.value}>{option.label}</option>
-				{/each}
-			</select>
-		</div>
-
 		{#if shownItems.length === 0}
 			<div class="status-message">No files match your search.</div>
 		{/if}
@@ -708,23 +788,37 @@
 		flex-shrink: 0;
 	}
 
-	/* Ricerca e ordine: stessa forma del campo di ricerca delle macro, su fondo bianco come le card. */
-	.list-tools {
-		display: flex;
-		gap: 12px;
-		margin-top: -12px;
+	/* Popup di ricerca e ordine: sotto i pulsanti, allineati al bordo destro. */
+	.popover {
+		position: absolute;
+		top: calc(100% + 8px);
+		right: 0;
+		z-index: 900;
+		width: min(320px, calc(100vw - 32px));
+		padding: 8px;
+		background: var(--color-white);
+		border-radius: 14px;
+		box-shadow: 0 4px 12px rgba(var(--rgb-black), 0.15);
 	}
 
+	.popover-menu {
+		width: auto;
+		min-width: 220px;
+		padding: 4px 0;
+	}
+
+	.context-menu-item svg.hidden {
+		visibility: hidden;
+	}
+
+	/* Stessa forma del campo di ricerca delle macro. */
 	.search {
-		flex: 1;
-		min-width: 0;
 		display: flex;
 		align-items: center;
 		gap: 10px;
 		padding: 0 14px;
-		border: 1px solid var(--color-border-light);
-		border-radius: 14px;
-		background: var(--color-white);
+		border: 1px solid var(--color-red);
+		border-radius: 10px;
 		color: var(--color-text-muted);
 	}
 
@@ -749,34 +843,22 @@
 		outline: none;
 	}
 
-	.search:focus-within,
-	.sort:focus-visible {
-		border-color: var(--color-red);
-		outline: none;
+	/* Ricerca attiva: un pallino sulla lente, perché a popup chiuso si capisca che la
+	   lista è filtrata. */
+	.action-button.filtering {
+		position: relative;
 	}
 
-	.sort {
-		flex: 0 0 auto;
-		height: 46px;
-		padding: 0 14px;
-		border: 1px solid var(--color-border-light);
-		border-radius: 14px;
-		background: var(--color-white);
-		font-size: 1rem;
-		font-family: inherit;
-		color: var(--color-black);
-		cursor: pointer;
-	}
-
-	/* Telefono: la ricerca a tutta larghezza, l'ordine sotto. */
-	@media (max-width: 767.98px) {
-		.list-tools {
-			flex-direction: column;
-		}
-
-		.sort {
-			width: 100%;
-		}
+	.action-button.filtering::after {
+		content: '';
+		position: absolute;
+		top: 4px;
+		right: 2px;
+		width: 12px;
+		height: 12px;
+		border-radius: 50%;
+		background: var(--color-red);
+		border: 2px solid var(--color-white);
 	}
 
 	.page-header {
@@ -788,6 +870,9 @@
 	}
 
 	.actions {
+		position: relative;
+		/* Anche quando va a capo sul telefono resta a destra, sotto cui si aprono i popup. */
+		margin-left: auto;
 		display: flex;
 		gap: 12px;
 		align-items: center;
@@ -801,6 +886,19 @@
 		background: transparent;
 		border: none;
 		cursor: pointer;
+	}
+
+	/* Telefono: con ricerca, ordine e USB i pulsanti sono cinque; un po' più piccoli e
+	   vicini restano sulla riga del titolo anche a 360px. */
+	@media (max-width: 767.98px) {
+		.actions {
+			gap: 2px;
+		}
+
+		.action-button svg {
+			width: 34px;
+			height: 34px;
+		}
 	}
 
 	.action-button:disabled {
