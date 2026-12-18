@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { subscribeWhileVisible } from '$lib/services/panel-subscription.svelte';
+	import { fetchFilamentDiameter } from '$lib/services/moonraker-extruder';
 
 	/** Falso quando la slide è fuori dalla viewport del carosello: l'iscrizione si ferma. */
 	let { visible = true }: { visible?: boolean } = $props();
@@ -17,8 +19,27 @@
 	const radius = 88;
 	const circumference = 2 * Math.PI * radius;
 
-	let flowValue = $state(0);
+	// Sezione del filamento in mm², da `filament_diameter` della config: finché non arriva
+	// il flusso resta a zero piuttosto che mostrare un numero calcolato su un diametro inventato.
+	let filamentArea = $state<number | null>(null);
+	// Velocità del filamento in mm/s da motion_report; null se l'oggetto non c'è.
+	let extruderVelocity = $state<number | null>(null);
+	let fallbackFlow = $state(0);
 	let isIdle = $state(true);
+
+	let flowValue = $derived(
+		extruderVelocity === null
+			? fallbackFlow
+			: filamentArea === null
+				? 0
+				: Math.abs(extruderVelocity) * filamentArea
+	);
+
+	onMount(() => {
+		void fetchFilamentDiameter().then((diameter) => {
+			if (diameter !== null) filamentArea = Math.PI * (diameter / 2) ** 2;
+		});
+	});
 
 	let clampedValue = $derived(Math.min(maxValue, Math.max(minValue, flowValue)));
 	let progress = $derived(isIdle ? 0 : (clampedValue - minValue) / (maxValue - minValue));
@@ -34,12 +55,11 @@
 
 		const motionReport = status.motion_report;
 		if (motionReport && typeof motionReport.live_extruder_velocity === 'number') {
-			// live_extruder_velocity is in mm/s of filament; convert to volumetric
-			// Assume 1.75mm filament diameter -> cross-section area = π * (0.875)² ≈ 2.405 mm²
-			const filamentArea = Math.PI * Math.pow(0.875, 2);
-			flowValue = Math.abs(motionReport.live_extruder_velocity) * filamentArea;
+			// mm/s di filamento: diventano mm³/s moltiplicati per la sezione (vedi flowValue).
+			extruderVelocity = motionReport.live_extruder_velocity;
 			return;
 		}
+		extruderVelocity = null;
 
 		const gcodeMove = status.gcode_move;
 		if (gcodeMove) {
@@ -47,7 +67,7 @@
 			const speed = typeof gcodeMove.speed === 'number' ? gcodeMove.speed / 60 : 0; // speed is in mm/min
 			const extrudeFactor =
 				typeof gcodeMove.extrude_factor === 'number' ? gcodeMove.extrude_factor : 1;
-			flowValue = speed * extrudeFactor;
+			fallbackFlow = speed * extrudeFactor;
 		}
 	};
 
