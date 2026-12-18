@@ -15,7 +15,6 @@
 		mdiUpload,
 		mdiUsbFlashDrive
 	} from '@mdi/js';
-	import { Search } from 'lucide-svelte';
 	import {
 		fetchDirectory,
 		getThumbnailUrl,
@@ -535,22 +534,39 @@
 />
 
 <div class="print-list-page" oncontextmenu={handleBackgroundContextMenu} role="presentation">
-	<div class="page-header">
+	<div class="page-header" class:searching={openPopup === 'search'}>
 		<CurrentDirectory />
 		<div class="actions">
 			{#if allItems.length > 0 || query}
-				<button
-					class="action-button"
-					class:filtering={query.trim() !== ''}
-					onclick={() => togglePopup('search')}
-					aria-label="Search files"
-					aria-expanded={openPopup === 'search'}
-					use:tooltip
-				>
-					<svg viewBox="0 0 24 24" width="40" height="40"
-						><path d={mdiMagnify} fill="#D72E28" /></svg
+				<!-- La lente apre il campo sulla stessa riga, alla sua sinistra. -->
+				<div class="search-box">
+					{#if openPopup === 'search'}
+						<input
+							class="search-input"
+							type="search"
+							placeholder="Search files"
+							bind:value={query}
+							use:focusOnMount
+							onkeydown={(e) => e.key === 'Enter' && (openPopup = null)}
+							spellcheck="false"
+							autocapitalize="off"
+							autocomplete="off"
+							aria-label="Search files"
+						/>
+					{/if}
+					<button
+						class="action-button"
+						class:filtering={query.trim() !== '' && openPopup !== 'search'}
+						onclick={() => togglePopup('search')}
+						aria-label="Search files"
+						aria-expanded={openPopup === 'search'}
+						use:tooltip
 					>
-				</button>
+						<svg viewBox="0 0 24 24" width="40" height="40"
+							><path d={mdiMagnify} fill="#D72E28" /></svg
+						>
+					</button>
+				</div>
 				<button
 					class="action-button"
 					onclick={() => togglePopup('sort')}
@@ -597,24 +613,7 @@
 				<svg viewBox="0 0 24 24" width="40" height="40"><path d={mdiUpload} fill="#D72E28" /></svg>
 			</button>
 
-			{#if openPopup === 'search'}
-				<div class="popover" role="dialog" aria-label="Search files">
-					<label class="search">
-						<Search aria-hidden="true" />
-						<input
-							type="search"
-							placeholder="Search files"
-							bind:value={query}
-							use:focusOnMount
-							onkeydown={(e) => e.key === 'Enter' && (openPopup = null)}
-							spellcheck="false"
-							autocapitalize="off"
-							autocomplete="off"
-							aria-label="Search files"
-						/>
-					</label>
-				</div>
-			{:else if openPopup === 'sort'}
+			{#if openPopup === 'sort'}
 				<div class="popover popover-menu" role="menu" aria-label="Sort by">
 					{#each SORT_OPTIONS as option (option.value)}
 						<button
@@ -824,39 +823,75 @@
 		visibility: hidden;
 	}
 
-	/* Stessa forma del campo di ricerca delle macro. */
-	.search {
+	/* Campo di ricerca: si allarga dalla lente verso sinistra, sulla riga dei pulsanti. */
+	.search-box {
 		display: flex;
 		align-items: center;
-		gap: 10px;
+		gap: 4px;
+	}
+
+	.search-input {
+		width: 280px;
+		min-width: 0;
+		height: 44px;
 		padding: 0 14px;
 		border: 1px solid var(--color-red);
 		border-radius: 10px;
-		color: var(--color-text-muted);
-	}
-
-	.search :global(svg) {
-		width: 20px;
-		height: 20px;
-		flex-shrink: 0;
-	}
-
-	.search input {
-		flex: 1;
-		min-width: 0;
-		height: 44px;
-		border: none;
-		background: transparent;
+		background: var(--color-white);
 		font-size: 1rem;
 		font-family: inherit;
 		color: var(--color-black);
+		animation: search-grow 0.2s ease-out;
 	}
 
-	.search input:focus {
+	.search-input:focus {
 		outline: none;
 	}
 
-	/* Ricerca attiva: un pallino sulla lente, perché a popup chiuso si capisca che la
+	@keyframes search-grow {
+		from {
+			width: 0;
+			opacity: 0;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.search-input {
+			animation: none;
+		}
+	}
+
+	/* Telefono: titolo, campo e cinque pulsanti non stanno su una riga. Mentre si cerca il
+	   campo prende tutta la riga; titolo e altri pulsanti tornano chiudendolo. */
+	@media (max-width: 767.98px) {
+		.page-header.searching :global(.current-directory),
+		.page-header.searching .actions > :not(.search-box) {
+			display: none;
+		}
+
+		/* Alta come con il titolo, così la griglia sotto non salta. */
+		.page-header.searching {
+			min-height: 60px;
+		}
+
+		.page-header.searching .actions,
+		.page-header.searching .search-box {
+			flex: 1;
+		}
+
+		.page-header.searching .search-input {
+			flex: 1;
+			width: auto;
+		}
+
+		@keyframes search-grow {
+			from {
+				opacity: 0;
+			}
+		}
+	}
+
+	/* Ricerca attiva: un pallino sulla lente, perché a campo chiuso si capisca che la
 	   lista è filtrata. */
 	.action-button.filtering {
 		position: relative;
