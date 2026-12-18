@@ -7,7 +7,14 @@
 	import UsbImportModal from './UsbImportModal.svelte';
 	import PromptModal from './PromptModal.svelte';
 	import type { PrintItem } from '$lib/types/print';
-	import { mdiFolderPlus, mdiUpload, mdiUsbFlashDrive } from '@mdi/js';
+	import {
+		mdiCheck,
+		mdiFolderPlus,
+		mdiMagnify,
+		mdiSortVariant,
+		mdiUpload,
+		mdiUsbFlashDrive
+	} from '@mdi/js';
 	import {
 		fetchDirectory,
 		getThumbnailUrl,
@@ -35,7 +42,7 @@
 	let error = $state<string | null>(null);
 	let dirPath = $state('');
 	let showCreateFolderModal = $state(false);
-	let visibleCount = PAGE_SIZE;
+	let visibleCount = $state(PAGE_SIZE);
 	let showPrintDetailsModal = $state(false);
 	let selectedPrint = $state<PrintItem | null>(null);
 	let usbMounted = $state(false);
@@ -48,7 +55,66 @@
 	// la prima chiamata lo troverebbe non ancora inizializzato (ReferenceError).
 	let loadSeq = 0;
 
+	// Ricerca solo nella cartella aperta: entrando in un'altra si riparte da zero.
+	let query = $state('');
+
+	type SortKey =
+		| 'name-asc'
+		| 'name-desc'
+		| 'newest'
+		| 'oldest'
+		| 'last-printed'
+		| 'largest'
+		| 'longest';
+	const SORT_OPTIONS: { value: SortKey; label: string }[] = [
+		{ value: 'newest', label: 'Newest first' },
+		{ value: 'oldest', label: 'Oldest first' },
+		{ value: 'last-printed', label: 'Recently printed' },
+		{ value: 'name-asc', label: 'Name A–Z' },
+		{ value: 'name-desc', label: 'Name Z–A' },
+		{ value: 'largest', label: 'Largest first' },
+		{ value: 'longest', label: 'Longest print first' }
+	];
+	// L'ordine scelto resta su questo browser: è una preferenza di chi guarda, non della stampante.
+	const SORT_STORAGE_KEY = 'gingerview.filelist.sort';
+	let sortBy = $state<SortKey>('newest');
+	let sortLoaded = false;
+
+	// Ricerca e ordine stanno in due popup sotto i pulsanti in alto, uno aperto alla volta.
+	let openPopup = $state<'search' | 'sort' | null>(null);
+
+	function togglePopup(which: 'search' | 'sort') {
+		openPopup = openPopup === which ? null : which;
+		closeBackgroundMenu();
+	}
+
+	function chooseSort(value: SortKey) {
+		sortBy = value;
+		openPopup = null;
+	}
+
+	// Un tocco fuori dai pulsanti e dai loro popup li chiude; dentro no, sennò il popup
+	// si chiuderebbe appena si tocca il campo di ricerca.
+	function handleWindowClick(event: MouseEvent) {
+		closeBackgroundMenu();
+		if (!(event.target as Element | null)?.closest?.('.actions')) openPopup = null;
+	}
+
+	function handleWindowKeydown(event: KeyboardEvent) {
+		if (event.key !== 'Escape') return;
+		closeBackgroundMenu();
+		openPopup = null;
+	}
+
+	function focusOnMount(node: HTMLInputElement) {
+		node.focus();
+	}
+
 	const unsubscribe = currentDirPath.subscribe((value) => {
+		if (value !== dirPath) {
+			query = '';
+			openPopup = null;
+		}
 		dirPath = value;
 		loadDirectory();
 	});
@@ -126,6 +192,7 @@
 						filamentWeight: metadata.filament_weight_total,
 						nozzleDiameter: metadata.nozzle_diameter,
 						lastPrintDuration: metadata.last_print_duration,
+						lastPrintStart: metadata.print_start_time,
 						printTime: metadata.print_time ?? metadata.estimated_time,
 						duration: formatEstimatedTime(metadata.estimated_time),
 						imageUrl: thumbnailUrl,
@@ -163,6 +230,7 @@
 						filamentWeight: undefined,
 						nozzleDiameter: undefined,
 						lastPrintDuration: f.last_print_duration,
+						lastPrintStart: f.print_start_time,
 						printTime: f.print_time ?? f.estimated_time,
 						duration: formatEstimatedTime(f.estimated_time),
 						imageUrl: thumbnailUrl,
@@ -263,14 +331,79 @@
 		}
 	}
 
-	const visiblePrints = $derived(() => allItems.slice(0, visibleCount));
-	const hasMore = $derived(() => visibleCount < allItems.length);
+	const byName = (a: PrintItem, b: PrintItem) =>
+		a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+
+	// I valori mancanti (durata non scritta dallo slicer) vanno in fondo in entrambi i versi.
+	const byNumber =
+		(pick: (item: PrintItem) => number | undefined, descending: boolean) =>
+		(a: PrintItem, b: PrintItem) => {
+			const x = pick(a);
+			const y = pick(b);
+			if (x === undefined || y === undefined) {
+				if (x === y) return byName(a, b);
+				return x === undefined ? 1 : -1;
+			}
+			return (descending ? y - x : x - y) || byName(a, b);
+		};
+
+	function comparator(key: SortKey, isDirectory: boolean) {
+		switch (key) {
+			case 'name-asc':
+				return byName;
+			case 'name-desc':
+				return (a: PrintItem, b: PrintItem) => byName(b, a);
+			case 'newest':
+				return byNumber((i) => i.modified, true);
+			case 'oldest':
+				return byNumber((i) => i.modified, false);
+			// Per dimensione e durata le cartelle non hanno un valore che dica qualcosa: per nome.
+			case 'largest':
+				return isDirectory ? byName : byNumber((i) => i.size, true);
+			// I file mai stampati non hanno la data: in fondo, come fa byNumber coi valori mancanti.
+			case 'last-printed':
+				return isDirectory ? byName : byNumber((i) => i.lastPrintStart, true);
+			case 'longest':
+				return isDirectory ? byName : byNumber((i) => i.printTime, true);
+		}
+	}
+
+	// Cartelle sempre prima dei file, ognuno dei due gruppi ordinato a sé.
+	const shownItems = $derived.by(() => {
+		const needle = query.trim().toLowerCase();
+		const matching = needle
+			? allItems.filter((item) => item.name.toLowerCase().includes(needle))
+			: allItems;
+		const dirs = matching.filter((i) => i.isDirectory).sort(comparator(sortBy, true));
+		const files = matching.filter((i) => !i.isDirectory).sort(comparator(sortBy, false));
+		return [...dirs, ...files];
+	});
+
+	const visiblePrints = $derived(() => shownItems.slice(0, visibleCount));
+	const hasMore = $derived(() => visibleCount < shownItems.length);
+
+	// Nuova ricerca o nuovo ordine: si riparte dal primo blocco.
+	$effect(() => {
+		void query;
+		void sortBy;
+		visibleCount = PAGE_SIZE;
+	});
+
+	$effect(() => {
+		const value = sortBy;
+		if (!sortLoaded) return;
+		try {
+			localStorage.setItem(SORT_STORAGE_KEY, value);
+		} catch {
+			// Navigazione privata o storage pieno: l'ordine vale solo per questa visita.
+		}
+	});
 
 	let sentinel = $state<HTMLElement | undefined>();
 
 	function loadMore() {
 		if (hasMore()) {
-			visibleCount = Math.min(visibleCount + PAGE_SIZE, allItems.length);
+			visibleCount = Math.min(visibleCount + PAGE_SIZE, shownItems.length);
 		}
 	}
 
@@ -331,7 +464,7 @@
 	function handleBackgroundContextMenu(event: MouseEvent) {
 		if (event.defaultPrevented) return; // una card ha già aperto il suo menu
 		const target = event.target as HTMLElement | null;
-		if (target?.closest('button, a, input, textarea, select, [role="menu"]')) return;
+		if (target?.closest('button, a, input, textarea, select, [role="menu"], .popover')) return;
 		event.preventDefault();
 		// Sui monitor grandi la pagina è zoomata (app.css), come in PrintCard.
 		const zoom =
@@ -364,6 +497,14 @@
 	}
 
 	onMount(() => {
+		try {
+			const saved = localStorage.getItem(SORT_STORAGE_KEY);
+			if (SORT_OPTIONS.some((o) => o.value === saved)) sortBy = saved as SortKey;
+		} catch {
+			// Storage non disponibile: resta l'ordine predefinito.
+		}
+		sortLoaded = true;
+
 		pollUsb();
 		usbPollTimer = setInterval(pollUsb, USB_POLL_MS);
 
@@ -387,15 +528,57 @@
 </script>
 
 <svelte:window
-	onclick={closeBackgroundMenu}
-	onkeydown={(e) => e.key === 'Escape' && closeBackgroundMenu()}
+	onclick={handleWindowClick}
+	onkeydown={handleWindowKeydown}
 	onscroll={closeBackgroundMenu}
 />
 
 <div class="print-list-page" oncontextmenu={handleBackgroundContextMenu} role="presentation">
-	<div class="page-header">
+	<div class="page-header" class:searching={openPopup === 'search'}>
 		<CurrentDirectory />
 		<div class="actions">
+			{#if allItems.length > 0 || query}
+				<!-- La lente apre il campo sulla stessa riga, alla sua sinistra. -->
+				<div class="search-box">
+					{#if openPopup === 'search'}
+						<input
+							class="search-input"
+							type="search"
+							placeholder="Search files"
+							bind:value={query}
+							use:focusOnMount
+							onkeydown={(e) => e.key === 'Enter' && (openPopup = null)}
+							spellcheck="false"
+							autocapitalize="off"
+							autocomplete="off"
+							aria-label="Search files"
+						/>
+					{/if}
+					<button
+						class="action-button"
+						class:filtering={query.trim() !== '' && openPopup !== 'search'}
+						onclick={() => togglePopup('search')}
+						aria-label="Search files"
+						aria-expanded={openPopup === 'search'}
+						use:tooltip
+					>
+						<svg viewBox="0 0 24 24" width="40" height="40"
+							><path d={mdiMagnify} fill="#D72E28" /></svg
+						>
+					</button>
+				</div>
+				<button
+					class="action-button"
+					onclick={() => togglePopup('sort')}
+					aria-label="Sort by"
+					aria-expanded={openPopup === 'sort'}
+					use:tooltip
+				>
+					<svg viewBox="0 0 24 24" width="40" height="40"
+						><path d={mdiSortVariant} fill="#D72E28" /></svg
+					>
+				</button>
+			{/if}
 			{#if usbMounted}
 				<button
 					class="action-button usb-button"
@@ -429,6 +612,24 @@
 			>
 				<svg viewBox="0 0 24 24" width="40" height="40"><path d={mdiUpload} fill="#D72E28" /></svg>
 			</button>
+
+			{#if openPopup === 'sort'}
+				<div class="popover popover-menu" role="menu" aria-label="Sort by">
+					{#each SORT_OPTIONS as option (option.value)}
+						<button
+							class="context-menu-item"
+							role="menuitemradio"
+							aria-checked={sortBy === option.value}
+							onclick={() => chooseSort(option.value)}
+						>
+							<svg viewBox="0 0 24 24" aria-hidden="true" class:hidden={sortBy !== option.value}
+								><path d={mdiCheck} /></svg
+							>
+							{option.label}
+						</button>
+					{/each}
+				</div>
+			{/if}
 		</div>
 		<input
 			type="file"
@@ -470,6 +671,10 @@
 			{/if}
 		</div>
 	{:else}
+		{#if shownItems.length === 0}
+			<div class="status-message">No files match your search.</div>
+		{/if}
+
 		<div class="grid">
 			{#each visiblePrints() as item (item.id)}
 				<div
@@ -595,6 +800,115 @@
 		flex-shrink: 0;
 	}
 
+	/* Popup di ricerca e ordine: sotto i pulsanti, allineati al bordo destro. */
+	.popover {
+		position: absolute;
+		top: calc(100% + 8px);
+		right: 0;
+		z-index: 900;
+		width: min(320px, calc(100vw - 32px));
+		padding: 8px;
+		background: var(--color-white);
+		border-radius: 14px;
+		box-shadow: 0 4px 12px rgba(var(--rgb-black), 0.15);
+	}
+
+	.popover-menu {
+		width: auto;
+		min-width: 220px;
+		padding: 4px 0;
+	}
+
+	.context-menu-item svg.hidden {
+		visibility: hidden;
+	}
+
+	/* Campo di ricerca: si allarga dalla lente verso sinistra, sulla riga dei pulsanti. */
+	.search-box {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+	}
+
+	.search-input {
+		width: 280px;
+		min-width: 0;
+		height: 44px;
+		padding: 0 14px;
+		border: 1px solid var(--color-red);
+		border-radius: 10px;
+		background: var(--color-white);
+		font-size: 1rem;
+		font-family: inherit;
+		color: var(--color-black);
+		animation: search-grow 0.2s ease-out;
+	}
+
+	.search-input:focus {
+		outline: none;
+	}
+
+	@keyframes search-grow {
+		from {
+			width: 0;
+			opacity: 0;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.search-input {
+			animation: none;
+		}
+	}
+
+	/* Telefono: titolo, campo e cinque pulsanti non stanno su una riga. Mentre si cerca il
+	   campo prende tutta la riga; titolo e altri pulsanti tornano chiudendolo. */
+	@media (max-width: 767.98px) {
+		.page-header.searching :global(.current-directory),
+		.page-header.searching .actions > :not(.search-box) {
+			display: none;
+		}
+
+		/* Alta come con il titolo, così la griglia sotto non salta. */
+		.page-header.searching {
+			min-height: 60px;
+		}
+
+		.page-header.searching .actions,
+		.page-header.searching .search-box {
+			flex: 1;
+		}
+
+		.page-header.searching .search-input {
+			flex: 1;
+			width: auto;
+		}
+
+		@keyframes search-grow {
+			from {
+				opacity: 0;
+			}
+		}
+	}
+
+	/* Ricerca attiva: un pallino sulla lente, perché a campo chiuso si capisca che la
+	   lista è filtrata. */
+	.action-button.filtering {
+		position: relative;
+	}
+
+	.action-button.filtering::after {
+		content: '';
+		position: absolute;
+		top: 4px;
+		right: 2px;
+		width: 12px;
+		height: 12px;
+		border-radius: 50%;
+		background: var(--color-red);
+		border: 2px solid var(--color-white);
+	}
+
 	.page-header {
 		display: flex;
 		align-items: center;
@@ -604,6 +918,9 @@
 	}
 
 	.actions {
+		position: relative;
+		/* Anche quando va a capo sul telefono resta a destra, sotto cui si aprono i popup. */
+		margin-left: auto;
 		display: flex;
 		gap: 12px;
 		align-items: center;
@@ -617,6 +934,19 @@
 		background: transparent;
 		border: none;
 		cursor: pointer;
+	}
+
+	/* Telefono: con ricerca, ordine e USB i pulsanti sono cinque; un po' più piccoli e
+	   vicini restano sulla riga del titolo anche a 360px. */
+	@media (max-width: 767.98px) {
+		.actions {
+			gap: 2px;
+		}
+
+		.action-button svg {
+			width: 34px;
+			height: 34px;
+		}
 	}
 
 	.action-button:disabled {
